@@ -433,6 +433,10 @@ export async function startTrainingCardRefund(context: Context, actor: TrainingA
     if (pack.status !== "active") throw new Error("This package is already refunded");
     const active = await tx.appointment.count({ where: { organizationId: actor.organizationId, trainingPackageId: pack.id, status: { in: ["scheduled", "confirmed", "checked_in"] } } });
     if (active) throw new Error("Cancel or complete reserved appointments before refunding the package");
+    await lockTransactionKey(tx, `member:${pack.memberId}`);
+    const grant = await tx.creditGrant.findFirst({ where: { organizationId: actor.organizationId, sourceKey: `private-purchase:${pack.id}` } });
+    if (!grant || grant.status !== "active") throw new Error("Private credit grant is unavailable");
+    pack.creditsRemaining = grant.remaining;
     const amount = unusedPackageRefundAmount(pack);
     if (amount < 1) throw new Error("This package has no unused paid credits to refund");
     const failures = await tx.counterPaymentAttempt.count({ where: { organizationId: actor.organizationId, purpose: "training_refund", quote: { path: ["packageId"], equals: pack.id } } });
@@ -445,7 +449,8 @@ export async function startTrainingCardRefund(context: Context, actor: TrainingA
       amount, currencyCode: "USD", quote: { packageId: pack.id, paymentIntentId: pack.purchaseReference, credits: pack.creditsRemaining, reason, provider, ...(failed ? { retryOf: failed.id } : {}) }, providerId: provider.providerId, recordedById: actor.userId,
     } });
     await tx.trainingPackage.update({ where: { id: pack.id }, data: { creditsRemaining: 0 } });
-    await tx.trainingCreditEntry.create({ data: { organizationId: actor.organizationId, trainingPackageId: pack.id, eventKey: `refund-reserved:${created.id}`, kind: "refund_reserved", quantity: -pack.creditsRemaining, balanceAfter: 0, actorId: actor.userId, reason } });
+    await tx.creditEntry.create({ data: { organizationId: actor.organizationId, memberId: pack.memberId, grantId: grant.id, eventKey: `refund-reserved:${created.id}`, kind: "refund", delta: -grant.remaining, balanceAfter: 0, actorId: actor.userId, reason } });
+    await tx.creditGrant.update({ where: { id: grant.id }, data: { remaining: 0, status: "revoked" } });
     return tx.counterPaymentAttempt.update({ where: { id: created.id }, data: { providerKey: `counter-refund:${actor.organizationId}:${created.id}` } });
   });
   return executeCounterRefund(context, attempt);
@@ -547,6 +552,7 @@ export async function applyCounterRefundOutcome(context: Context, attemptId: str
       } else if (attempt.purpose === "training_refund") {
         const pack = await tx.trainingPackage.findUnique({ where: { id: attempt.quote.packageId } });
         await tx.trainingPackage.update({ where: { id: pack.id }, data: { status: "refunded", refundAmount: attempt.amount, refundReference: refund.id, refundedAt: now, creditsRemaining: 0 } });
+        await tx.creditGrant.updateMany({ where: { organizationId, sourceKey: `private-purchase:${pack.id}`, status: "revoked" }, data: { status: "refunded" } });
         await enqueueOperationalNotice(tx, { organizationId, memberId: pack.memberId, key: `training-package-refund:${pack.id}`, kind: "training",
           message: `The studio refunded ${pack.currencyCode} ${(attempt.amount / 100).toFixed(2)} to your card for unused ${pack.serviceName} credits. The remaining package credits are retired.` });
         result = { packageId: pack.id };
@@ -574,7 +580,11 @@ export async function applyCounterRefundOutcome(context: Context, attemptId: str
         if (pack.status === "active" && pack.creditsRemaining === 0) {
           const restored = Number(attempt.quote.credits || 0);
           await tx.trainingPackage.update({ where: { id: pack.id }, data: { creditsRemaining: restored } });
-          await tx.trainingCreditEntry.create({ data: { organizationId, trainingPackageId: pack.id, eventKey: `refund-released:${attempt.id}`, kind: "refund_released", quantity: restored, balanceAfter: restored, actorId: attempt.recordedById || null, reason: `Card refund ${refund.status}` } });
+          await lockTransactionKey(tx, `member:${pack.memberId}`);
+          const grant = await tx.creditGrant.findFirst({ where: { organizationId, sourceKey: `private-purchase:${pack.id}` } });
+          if (!grant) throw new Error("Private credit grant is missing");
+          await tx.creditGrant.update({ where: { id: grant.id }, data: { remaining: restored, status: "active" } });
+          await tx.creditEntry.create({ data: { organizationId, memberId: pack.memberId, grantId: grant.id, eventKey: `refund-released:${attempt.id}`, kind: "adjust", delta: restored, balanceAfter: restored, actorId: attempt.recordedById || null, reason: `Card refund ${refund.status}` } });
         }
       }
       const updated = await tx.counterPaymentAttempt.update({ where: { id: attempt.id }, data: { status: "refund_failed", providerRefundId: refund.id, resolvedAt: now, lastError: `The provider reported the refund as ${refund.status}` } });

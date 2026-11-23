@@ -118,7 +118,7 @@ export async function saveInstructorAvailabilityAtomic(prisma: any, data: any, a
     const rows = await tx.instructorAvailability.findMany({ where: { organizationId: actor.organizationId, instructorId: instructor.id, locationId: location.id }, take: 500 });
     if (rows.length >= 500) throw new Error("Availability limit reached");
     const next = [...rows.filter((row: any) => row.id !== data.id), values];
-    const appointments = await tx.appointment.findMany({ where: { organizationId: actor.organizationId, instructorId: instructor.id, locationId: location.id, endTime: { gt: new Date() }, status: { in: ["scheduled", "confirmed", "checked_in"] } }, take: 1000 });
+    const appointments = await tx.appointment.findMany({ where: { organizationId: actor.organizationId, instructorId: instructor.id, locationId: location.id, endTime: { gt: new Date() }, status: { in: ["requested", "pending_payment", "scheduled", "confirmed", "checked_in"] } }, take: 1000 });
     if (appointments.length >= 1000) throw new Error("Upcoming appointments require review before availability changes");
     const timeZone = await businessTimeZone(tx, actor.organizationId);
     for (const appointment of appointments) assertTrainerAvailable(next, new Date(appointment.startTime), new Date(appointment.endTime), timeZone);
@@ -132,6 +132,9 @@ export const trainingWorkspaceTypeDefs = `
   extend type Query { trainingWorkspace(skip: Int = 0, cardSkip: Int = 0, availabilitySkip: Int = 0, memberQuery: String): JSON! }
   extend type Mutation {
     bookAppointment(data: JSON!): JSON!
+    settleAppointmentShare(data: JSON!): JSON!
+    startAppointmentCheckout(attendeeId: ID!): JSON!
+    completeAppointmentCheckout(providerSessionId: String!): JSON!
     rescheduleAppointment(data: JSON!): JSON!
     transitionAppointment(appointmentId: ID!, status: String!, reason: String): JSON!
     recordTrainingPackage(data: JSON!): JSON!

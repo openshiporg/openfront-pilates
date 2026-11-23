@@ -19,6 +19,7 @@ function canReadAppointment({ session }: any) {
     {
       OR: [
         { member: { user: { id: { equals: session?.itemId } } } },
+        { attendees: { some: { member: { user: { id: { equals: session?.itemId } } } } } },
         { instructor: { user: { id: { equals: session?.itemId } } } },
       ],
     }
@@ -82,17 +83,23 @@ export const Appointment = list({
       db: { extendPrismaSchema: requiredRelationshipDb("location") },
     }),
     resource: relationship({ ref: "Room.appointments" }),
+    sessionType: relationship({ ref: "SessionType" }),
+    spot: relationship({ ref: "Spot" }),
+    attendees: relationship({ ref: "AppointmentAttendee.appointment", many: true }),
     startTime: timestamp({ validation: { isRequired: true } }),
     endTime: timestamp({ validation: { isRequired: true } }),
     durationMinutes: integer({ validation: { isRequired: true, min: 15, max: 480 } }),
     status: select({
       type: "enum",
       options: [
+        { label: "Requested", value: "requested" },
+        { label: "Awaiting payment", value: "pending_payment" },
         { label: "Scheduled", value: "scheduled" },
         { label: "Confirmed", value: "confirmed" },
         { label: "Checked in", value: "checked_in" },
         { label: "Completed", value: "completed" },
         { label: "Cancelled", value: "cancelled" },
+        { label: "Late cancelled", value: "late_cancelled" },
         { label: "No show", value: "no_show" },
       ],
       defaultValue: "scheduled",

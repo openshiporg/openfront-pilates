@@ -1,14 +1,18 @@
-export const ACTIVE_APPOINTMENT_STATUSES = ["scheduled", "confirmed", "checked_in"] as const;
+export const ACTIVE_APPOINTMENT_STATUSES = ["requested", "pending_payment", "scheduled", "confirmed", "checked_in"] as const;
 export const APPOINTMENT_STATUSES = [
   ...ACTIVE_APPOINTMENT_STATUSES,
   "completed",
   "cancelled",
+  "late_cancelled",
   "no_show",
 ] as const;
 
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
 
 const TRANSITIONS: Record<AppointmentStatus, readonly AppointmentStatus[]> = {
+  requested: ["cancelled"],
+  pending_payment: ["cancelled"],
+  late_cancelled: [],
   scheduled: ["confirmed", "checked_in", "completed", "cancelled", "no_show"],
   confirmed: ["checked_in", "completed", "cancelled", "no_show"],
   // A started appointment can't be cancelled (its credit is closed); it ends completed.

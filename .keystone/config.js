@@ -316,9 +316,9 @@ ${additions}
 }
 function connectedRelationshipId(value) {
   if (!value || typeof value !== "object") return void 0;
-  const relationship42 = value;
-  if (relationship42.disconnect) return null;
-  return typeof relationship42.connect?.id === "string" ? relationship42.connect.id : void 0;
+  const relationship43 = value;
+  if (relationship43.disconnect) return null;
+  return typeof relationship43.connect?.id === "string" ? relationship43.connect.id : void 0;
 }
 function tenantOrganizationId(resolvedData, item) {
   const connected = connectedRelationshipId(resolvedData.organization);
@@ -568,13 +568,13 @@ var init_credits = __esm({
 });
 
 // features/keystone/lib/participation-terms.ts
-function isParticipationTermsPlaceholder(text44) {
+function isParticipationTermsPlaceholder(text45) {
   const normalize = (value) => value.replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
-  return normalize(text44) === normalize(PARTICIPATION_TERMS_PLACEHOLDER);
+  return normalize(text45) === normalize(PARTICIPATION_TERMS_PLACEHOLDER);
 }
-async function publishParticipationTerms(tx, organizationId, text44, publishedBy) {
+async function publishParticipationTerms(tx, organizationId, text45, publishedBy) {
   await lockParticipationPolicy(tx, organizationId);
-  const body = text44.trim();
+  const body = text45.trim();
   const enforce = Boolean(body) && !isParticipationTermsPlaceholder(body);
   const latest = await tx.participationPolicy.findFirst({ where: { organizationId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
   if (latest && latest.documentReference === PARTICIPATION_TERMS_PATH && latest.documentText === body && latest.enforceWaiver === enforce) return latest;
@@ -1135,8 +1135,8 @@ function historyEntry(action, extra = {}) {
   return { action, at: (/* @__PURE__ */ new Date()).toISOString(), ...extra };
 }
 function appendHistory(previous, entry) {
-  const list44 = Array.isArray(previous) ? previous : [];
-  return [...list44.slice(-99), entry];
+  const list45 = Array.isArray(previous) ? previous : [];
+  return [...list45.slice(-99), entry];
 }
 async function waitlistCutoffMinutes(tx, organizationId) {
   tx = guardKeystonePrismaResults(tx);
@@ -2031,7 +2031,7 @@ async function assertNoMemberServiceConflict(tx, memberId, organizationId, insta
   const minutes = (value) => Number(value?.slice(0, 2)) * 60 + Number(value?.slice(3));
   const duration = minutes(instance.classSchedule?.endTime) - minutes(instance.classSchedule?.startTime);
   const end = instance.endsAt || new Date(instance.date.getTime() + (Number.isFinite(duration) && duration > 0 ? duration : 60) * 6e4);
-  const conflict = await tx.appointment.findFirst({ where: { organizationId, memberId, status: { in: ["scheduled", "confirmed", "checked_in"] }, startTime: { lt: end }, endTime: { gt: instance.date } }, select: { id: true } });
+  const conflict = await tx.appointment.findFirst({ where: { organizationId, OR: [{ memberId }, { attendees: { some: { memberId } } }], status: { in: ["requested", "pending_payment", "scheduled", "confirmed", "checked_in"] }, startTime: { lt: end }, endTime: { gt: instance.date } }, select: { id: true } });
   if (conflict) throw new Error("Member has an overlapping private appointment");
   const booked = await tx.classBooking.findMany({ where: { organizationId, memberId, classInstanceId: { not: instance.id }, status: "confirmed", classInstance: { isCancelled: false, date: { lt: end, gt: new Date(instance.date.getTime() - 864e5) } } }, include: { classInstance: { include: { classSchedule: true } } }, take: 1e3 });
   if (booked.length >= 1e3) throw new Error("Member service calendar requires review");
@@ -2126,10 +2126,10 @@ function snapshotMembershipAgreement(tier, billingCycle, currencyCode, options =
 }
 function acceptedProviderPrice(agreement, fallbacks) {
   const amount = Number.isSafeInteger(agreement?.amount) ? agreement.amount : null;
-  const text44 = (value) => typeof value === "string" && value ? value : null;
-  if (text44(agreement?.providerPriceId)) return { priceId: agreement.providerPriceId, productId: text44(agreement.providerProductId), amount, basis: "agreement" };
-  if (text44(fallbacks.checkoutPriceId)) return { priceId: fallbacks.checkoutPriceId, productId: text44(fallbacks.checkoutProductId), amount, basis: "checkout" };
-  if (text44(fallbacks.tierPriceId)) return { priceId: fallbacks.tierPriceId, productId: null, amount, basis: "catalog" };
+  const text45 = (value) => typeof value === "string" && value ? value : null;
+  if (text45(agreement?.providerPriceId)) return { priceId: agreement.providerPriceId, productId: text45(agreement.providerProductId), amount, basis: "agreement" };
+  if (text45(fallbacks.checkoutPriceId)) return { priceId: fallbacks.checkoutPriceId, productId: text45(fallbacks.checkoutProductId), amount, basis: "checkout" };
+  if (text45(fallbacks.tierPriceId)) return { priceId: fallbacks.tierPriceId, productId: null, amount, basis: "catalog" };
   return null;
 }
 function periodInterval(billingCycle, billingPeriod) {
@@ -2947,11 +2947,11 @@ function range(open, close) {
 function parseDayHours(value) {
   try {
     if (typeof value === "string") {
-      const text44 = value.trim().toLowerCase();
-      if (!text44) return null;
-      if (text44 === "closed") return "closed";
-      if (text44 === "24/7" || text44 === "24 hours" || text44 === "open 24 hours") return "all";
-      return text44.split(/\s*[,;]\s*/).filter(Boolean).map((part) => {
+      const text45 = value.trim().toLowerCase();
+      if (!text45) return null;
+      if (text45 === "closed") return "closed";
+      if (text45 === "24/7" || text45 === "24 hours" || text45 === "open 24 hours") return "all";
+      return text45.split(/\s*[,;]\s*/).filter(Boolean).map((part) => {
         const [open, close, extra] = part.split(/\s*[-–—]\s*/);
         if (!open || !close || extra !== void 0) throw new Error("Hours need one opening and closing time");
         return range(open, close);
@@ -3092,39 +3092,39 @@ var init_studio_settings_content = __esm({
 });
 
 // features/keystone/models/Spot.ts
-var import_core39, import_access65, import_fields42, APPARATUS, Spot;
+var import_core40, import_access67, import_fields43, APPARATUS, Spot;
 var init_Spot = __esm({
   "features/keystone/models/Spot.ts"() {
     "use strict";
-    import_core39 = require("@keystone-6/core");
-    import_access65 = require("@keystone-6/core/access");
-    import_fields42 = require("@keystone-6/core/fields");
+    import_core40 = require("@keystone-6/core");
+    import_access67 = require("@keystone-6/core/access");
+    import_fields43 = require("@keystone-6/core/fields");
     init_access();
     init_tenantPolicy();
     init_trackingFields();
     init_tenantRelationships();
     APPARATUS = ["reformer", "tower", "chair", "cadillac", "barrel", "mat", "other"];
-    Spot = (0, import_core39.list)({
+    Spot = (0, import_core40.list)({
       db: { extendPrismaSchema: compoundUniqueDb("roomId, number") },
       access: {
-        operation: { query: isSignedIn, create: import_access65.denyAll, update: import_access65.denyAll, delete: import_access65.denyAll },
+        operation: { query: isSignedIn, create: import_access67.denyAll, update: import_access67.denyAll, delete: import_access67.denyAll },
         filter: { query: tenantFilter }
       },
       ui: { labelField: "label", listView: { initialColumns: ["room", "number", "label", "apparatus", "isBookable"] } },
       fields: {
-        organization: (0, import_fields42.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
-        room: (0, import_fields42.relationship)({ ref: "Room.spots", db: { extendPrismaSchema: requiredRelationshipDb("room") } }),
-        number: (0, import_fields42.integer)({ validation: { isRequired: true, min: 1, max: 500 } }),
-        label: (0, import_fields42.text)({ validation: { isRequired: true } }),
-        apparatus: (0, import_fields42.select)({ type: "string", options: APPARATUS.map((value) => ({ label: value[0].toUpperCase() + value.slice(1), value })), defaultValue: "reformer", validation: { isRequired: true } }),
-        x: (0, import_fields42.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0, max: 99 } }),
-        y: (0, import_fields42.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0, max: 99 } }),
-        isBookable: (0, import_fields42.checkbox)({ defaultValue: true }),
-        outOfServiceFrom: (0, import_fields42.timestamp)(),
-        outOfServiceUntil: (0, import_fields42.timestamp)(),
+        organization: (0, import_fields43.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
+        room: (0, import_fields43.relationship)({ ref: "Room.spots", db: { extendPrismaSchema: requiredRelationshipDb("room") } }),
+        number: (0, import_fields43.integer)({ validation: { isRequired: true, min: 1, max: 500 } }),
+        label: (0, import_fields43.text)({ validation: { isRequired: true } }),
+        apparatus: (0, import_fields43.select)({ type: "string", options: APPARATUS.map((value) => ({ label: value[0].toUpperCase() + value.slice(1), value })), defaultValue: "reformer", validation: { isRequired: true } }),
+        x: (0, import_fields43.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0, max: 99 } }),
+        y: (0, import_fields43.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0, max: 99 } }),
+        isBookable: (0, import_fields43.checkbox)({ defaultValue: true }),
+        outOfServiceFrom: (0, import_fields43.timestamp)(),
+        outOfServiceUntil: (0, import_fields43.timestamp)(),
         /** Set when the spot is removed from the layout; kept for booking history. */
-        retiredAt: (0, import_fields42.timestamp)(),
-        notes: (0, import_fields42.text)(),
+        retiredAt: (0, import_fields43.timestamp)(),
+        notes: (0, import_fields43.text)(),
         ...trackingFields
       }
     });
@@ -3250,8 +3250,8 @@ function documentToPlainText(value) {
   if (typeof value === "string") return value.trim() || null;
   if (typeof value !== "object") return null;
   const document4 = value.document;
-  const text44 = document4?.flatMap((node) => node.children ?? []).map((child) => typeof child.text === "string" ? child.text : "").join(" ").replace(/\s+/g, " ").trim();
-  return text44 || null;
+  const text45 = document4?.flatMap((node) => node.children ?? []).map((child) => typeof child.text === "string" ? child.text : "").join(" ").replace(/\s+/g, " ").trim();
+  return text45 || null;
 }
 function normalizePublicLimit(value) {
   if (!Number.isFinite(value)) return DEFAULT_LIST_LIMIT;
@@ -3294,8 +3294,8 @@ function normalizePublicMediaPath(value) {
 }
 function publicText(value, limit) {
   if (typeof value !== "string") return null;
-  const text44 = value.trim();
-  return text44 ? text44.slice(0, limit) : null;
+  const text45 = value.trim();
+  return text45 ? text45.slice(0, limit) : null;
 }
 function publicInternalHref(value) {
   return publicCtaHref(value);
@@ -3321,8 +3321,8 @@ function publicContactTopics(value) {
     if (!item || typeof item !== "object") return [];
     const title = publicText(item.title, 100);
     const details = Array.isArray(item.details) ? item.details.slice(0, 12).flatMap((detail) => {
-      const text44 = publicText(detail, 300);
-      return text44 ? [text44] : [];
+      const text45 = publicText(detail, 300);
+      return text45 ? [text45] : [];
     }) : [];
     return title && details.length ? [{ title, details }] : [];
   });
@@ -3334,8 +3334,8 @@ function publicFacilityHighlights(value) {
     const title = publicText(item.title, 200);
     const description = publicText(item.description, 1e3);
     const features = Array.isArray(item.features) ? item.features.slice(0, 20).flatMap((feature) => {
-      const text44 = publicText(feature, 100);
-      return text44 ? [text44] : [];
+      const text45 = publicText(feature, 100);
+      return text45 ? [text45] : [];
     }) : [];
     return title && description ? [{ title, description, features }] : [];
   });
@@ -3631,14 +3631,14 @@ async function getPublicStudioClassInstances(root, args, context) {
     { AND: [{ location: null }, { classSchedule: { location: { id: { equals: args.locationId } } } }] }
   ] });
   for (const term of String(args.search || "").trim().toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6)) {
-    const text44 = containsText(term.slice(0, 60));
+    const text45 = containsText(term.slice(0, 60));
     const levels = CLASS_LEVELS.filter((level) => level.startsWith(term));
     filters.push({ OR: [
-      { classSchedule: { name: text44 } },
-      { classSchedule: { classType: { name: text44 } } },
+      { classSchedule: { name: text45 } },
+      { classSchedule: { classType: { name: text45 } } },
       ...levels.length ? [{ classSchedule: { classType: { difficulty: { in: levels } } } }] : [],
-      { instructor: { user: { name: text44 } } },
-      { AND: [{ instructor: null }, { classSchedule: { instructor: { user: { name: text44 } } } }] }
+      { instructor: { user: { name: text45 } } },
+      { AND: [{ instructor: null }, { classSchedule: { instructor: { user: { name: text45 } } } }] }
     ] });
   }
   const records = await publicContext(context).query.ClassInstance.findMany({
@@ -4088,6 +4088,7 @@ async function cancelCapacityControlledClassInstance(prisma, input) {
       where: { id: classInstance.id },
       data: { isCancelled: true, cancellationReason: reason }
     });
+    await transaction.payLine.updateMany({ where: { organizationId: input.actor.organizationId, classInstanceId: classInstance.id, status: "accrued" }, data: { status: "void" } });
     return {
       classInstanceId: classInstance.id,
       cancelledBookings: classInstance.bookings.length,
@@ -5008,7 +5009,7 @@ async function chargeAssessedFee(context, feeId) {
   let providerId2 = null;
   if (customerId) {
     try {
-      const { adapter, provider } = await getAdapterForProvider(context, PROVIDER_CODE7, fee.organizationId, "charge");
+      const { adapter, provider } = await getAdapterForProvider(context, PROVIDER_CODE6, fee.organizationId, "charge");
       providerId2 = provider.id;
       if (adapter.chargeSavedPaymentMethod) {
         outcome = await adapter.chargeSavedPaymentMethod({
@@ -5127,7 +5128,7 @@ async function refundFee(_root, args, context) {
   if (fee.status !== "charged") throw new Error(`This fee is ${fee.status}`);
   const payment = fee.paymentId ? await guardKeystonePrismaResults(context.prisma).payment.findUnique({ where: { id: fee.paymentId } }) : null;
   if (payment?.method === "stripe" && payment.stripePaymentIntentId) {
-    const { adapter } = await getAdapterForProvider(context, PROVIDER_CODE7, fee.organizationId, "reconcile");
+    const { adapter } = await getAdapterForProvider(context, PROVIDER_CODE6, fee.organizationId, "reconcile");
     await adapter.refundPayment(payment.stripePaymentIntentId, void 0, `fee-refund:${fee.id}`);
   }
   return withKeystonePrismaTransaction(context.prisma, async (tx) => {
@@ -5207,7 +5208,7 @@ async function reopenClass(_root, { classInstanceId }, context) {
   for (const fee of chargedFees) await refundFee(null, { feeId: fee.id, reason: "Class reopened" }, context).catch(() => void 0);
   return out;
 }
-var PROVIDER_CODE7, writeClassPayLine, voidClassPayLine, feeTypeDefs;
+var PROVIDER_CODE6, writeClassPayLine, voidClassPayLine, feeTypeDefs;
 var init_fees2 = __esm({
   "features/keystone/mutations/fees.ts"() {
     "use strict";
@@ -5217,7 +5218,7 @@ var init_fees2 = __esm({
     init_spots();
     init_paymentProviderAdapter();
     init_classCapacity();
-    PROVIDER_CODE7 = "pp_stripe";
+    PROVIDER_CODE6 = "pp_stripe";
     writeClassPayLine = null;
     voidClassPayLine = null;
     feeTypeDefs = `
@@ -5254,7 +5255,7 @@ function s3ForcePathStyle(endpoint2) {
 
 // features/keystone/index.ts
 var import_auth2 = require("@keystone-6/auth");
-var import_core43 = require("@keystone-6/core");
+var import_core44 = require("@keystone-6/core");
 var import_config = require("dotenv/config");
 
 // features/keystone/models/Organization.ts
@@ -5426,7 +5427,7 @@ init_prisma_result();
 // features/keystone/lib/lifecycle-guards.ts
 init_prisma_result();
 init_classCapacity();
-var LIVE_APPOINTMENT = ["scheduled", "confirmed", "checked_in"];
+var LIVE_APPOINTMENT = ["requested", "pending_payment", "scheduled", "confirmed", "checked_in"];
 var DAY_MS = 864e5;
 var minutesOf = (value) => {
   const [h, m2] = String(value || "").split(":").map(Number);
@@ -8987,12 +8988,12 @@ async function upsertStudioSettings(root, { data, expectedUpdatedAt }, context) 
   });
   return saved;
 }
-async function publishStudioParticipationTerms(_root, { text: text44, expectedPolicyId }, context) {
+async function publishStudioParticipationTerms(_root, { text: text45, expectedPolicyId }, context) {
   const session = context.session;
   const organizationId = getTenantId(session);
   if (!session?.itemId || !organizationId) throw new Error("Authentication required");
-  if (typeof text44 !== "string") throw new Error("Participation terms must be text");
-  const body = text44.trim();
+  if (typeof text45 !== "string") throw new Error("Participation terms must be text");
+  const body = text45.trim();
   if (body.length > PARTICIPATION_TERMS_MAX_LENGTH) throw new Error(`Participation terms must be ${PARTICIPATION_TERMS_MAX_LENGTH.toLocaleString("en-US")} characters or fewer`);
   return publishTermsForOrganization(context, organizationId, String(session.itemId), body, expectedPolicyId ?? null, { requirePolicyAuthority: true });
 }
@@ -9103,6 +9104,8 @@ var Instructor = (0, import_core21.list)({
     labelField: "displayName"
   },
   fields: {
+    level: (0, import_fields23.select)({ type: "string", options: ["standard", "senior", "master"], defaultValue: "standard", validation: { isRequired: true } }),
+    apparatus: (0, import_fields23.json)({ defaultValue: ["reformer"] }),
     organization: (0, import_fields23.relationship)({
       ref: "Organization.instructors",
       access: { update: () => false },
@@ -9585,6 +9588,7 @@ function canReadAppointment({ session }) {
     {
       OR: [
         { member: { user: { id: { equals: session?.itemId } } } },
+        { attendees: { some: { member: { user: { id: { equals: session?.itemId } } } } } },
         { instructor: { user: { id: { equals: session?.itemId } } } }
       ]
     }
@@ -9647,17 +9651,23 @@ var Appointment = (0, import_core25.list)({
       db: { extendPrismaSchema: requiredRelationshipDb("location") }
     }),
     resource: (0, import_fields27.relationship)({ ref: "Room.appointments" }),
+    sessionType: (0, import_fields27.relationship)({ ref: "SessionType" }),
+    spot: (0, import_fields27.relationship)({ ref: "Spot" }),
+    attendees: (0, import_fields27.relationship)({ ref: "AppointmentAttendee.appointment", many: true }),
     startTime: (0, import_fields27.timestamp)({ validation: { isRequired: true } }),
     endTime: (0, import_fields27.timestamp)({ validation: { isRequired: true } }),
     durationMinutes: (0, import_fields27.integer)({ validation: { isRequired: true, min: 15, max: 480 } }),
     status: (0, import_fields27.select)({
       type: "enum",
       options: [
+        { label: "Requested", value: "requested" },
+        { label: "Awaiting payment", value: "pending_payment" },
         { label: "Scheduled", value: "scheduled" },
         { label: "Confirmed", value: "confirmed" },
         { label: "Checked in", value: "checked_in" },
         { label: "Completed", value: "completed" },
         { label: "Cancelled", value: "cancelled" },
+        { label: "Late cancelled", value: "late_cancelled" },
         { label: "No show", value: "no_show" }
       ],
       defaultValue: "scheduled",
@@ -9693,16 +9703,63 @@ var Appointment = (0, import_core25.list)({
   }
 });
 
-// features/keystone/models/OnboardingRun.ts
+// features/keystone/models/SessionType.ts
 var import_core26 = require("@keystone-6/core");
 var import_access49 = require("@keystone-6/core/access");
-var import_fields29 = require("@keystone-6/core/fields");
+var import_fields28 = require("@keystone-6/core/fields");
+init_access();
+init_tenantPolicy();
+init_tenantRelationships();
+init_trackingFields();
+var SessionType = (0, import_core26.list)({
+  access: {
+    operation: { query: () => true, create: permissions.canManageAllRecords, update: permissions.canManageAllRecords, delete: import_access49.denyAll },
+    filter: { query: ({ session }) => session?.data?.role?.canManageAllRecords ? tenantFilter({ session }) : { isActive: { equals: true } }, update: tenantFilter }
+  },
+  hooks: { validateInput: validateTenantOwnership([]) },
+  fields: {
+    organization: (0, import_fields28.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
+    name: (0, import_fields28.text)({ validation: { isRequired: true } }),
+    description: (0, import_fields28.text)({ ui: { displayMode: "textarea" } }),
+    capacity: (0, import_fields28.integer)({ defaultValue: 1, validation: { isRequired: true, min: 1, max: 3 } }),
+    durationMinutes: (0, import_fields28.integer)({ defaultValue: 50, validation: { isRequired: true, min: 15, max: 480 } }),
+    apparatus: (0, import_fields28.select)({ type: "string", options: ["reformer", "tower", "chair", "cadillac", "barrel", "mat", "other"], defaultValue: "reformer", validation: { isRequired: true } }),
+    // Total session prices, not per-person prices. Split shares add up to this exact amount.
+    prices: (0, import_fields28.json)({ defaultValue: { standard: 11e3, senior: 13e3, master: 16e3 } }),
+    splitPayment: (0, import_fields28.checkbox)({ defaultValue: false }),
+    creditKind: (0, import_fields28.select)({ type: "string", options: ["private", "duet"], defaultValue: "private", validation: { isRequired: true } }),
+    isActive: (0, import_fields28.checkbox)({ defaultValue: true }),
+    ...trackingFields
+  }
+});
+var AppointmentAttendee = (0, import_core26.list)({
+  db: { extendPrismaSchema: (schema) => schema.replace(/\n}$/, "\n  @@unique([appointmentId, memberId])\n}") },
+  access: {
+    operation: { query: ({ session }) => Boolean(session), create: import_access49.denyAll, update: import_access49.denyAll, delete: import_access49.denyAll },
+    filter: { query: ({ session }) => tenantFilter({ session }, session?.data?.role?.canManageAllRecords || session?.data?.role?.canManageAppointments ? void 0 : { member: { user: { id: { equals: session?.itemId } } } }) }
+  },
+  fields: {
+    organization: (0, import_fields28.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
+    appointment: (0, import_fields28.relationship)({ ref: "Appointment.attendees", db: { extendPrismaSchema: requiredRelationshipDb("appointment") } }),
+    member: (0, import_fields28.relationship)({ ref: "Member", db: { extendPrismaSchema: requiredRelationshipDb("member") } }),
+    amount: (0, import_fields28.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0 } }),
+    status: (0, import_fields28.select)({ type: "string", options: ["pending", "settled", "refunded", "cancelled"], defaultValue: "pending", validation: { isRequired: true } }),
+    payment: (0, import_fields28.relationship)({ ref: "Payment" }),
+    creditGrant: (0, import_fields28.relationship)({ ref: "CreditGrant" }),
+    ...trackingFields
+  }
+});
+
+// features/keystone/models/OnboardingRun.ts
+var import_core27 = require("@keystone-6/core");
+var import_access51 = require("@keystone-6/core/access");
+var import_fields30 = require("@keystone-6/core/fields");
 init_tenantRelationships();
 init_trackingFields();
 
 // features/keystone/models/trackingBasis.ts
-var import_fields28 = require("@keystone-6/core/fields");
-var trackingBasisField = (0, import_fields28.select)({
+var import_fields29 = require("@keystone-6/core/fields");
+var trackingBasisField = (0, import_fields29.select)({
   type: "string",
   options: [
     { label: "Recorded when the row was created", value: "recorded" },
@@ -9715,9 +9772,9 @@ var trackingBasisField = (0, import_fields28.select)({
 });
 
 // features/keystone/models/OnboardingRun.ts
-var OnboardingRun = (0, import_core26.list)({
+var OnboardingRun = (0, import_core27.list)({
   access: {
-    operation: { query: import_access49.denyAll, create: import_access49.denyAll, update: import_access49.denyAll, delete: import_access49.denyAll }
+    operation: { query: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll, delete: import_access51.denyAll }
   },
   db: {
     extendPrismaSchema(schema) {
@@ -9728,13 +9785,13 @@ var OnboardingRun = (0, import_core26.list)({
     }
   },
   fields: {
-    organization: (0, import_fields29.relationship)({
+    organization: (0, import_fields30.relationship)({
       ref: "Organization.onboardingRuns",
-      access: { update: import_access49.denyAll },
+      access: { update: import_access51.denyAll },
       graphql: { isNonNull: { read: true } },
       db: { extendPrismaSchema: requiredRelationshipDb("organization") }
     }),
-    status: (0, import_fields29.select)({
+    status: (0, import_fields30.select)({
       type: "string",
       options: [
         { label: "Running", value: "running" },
@@ -9743,62 +9800,62 @@ var OnboardingRun = (0, import_core26.list)({
       ],
       defaultValue: "running",
       validation: { isRequired: true },
-      access: { read: import_access49.denyAll, create: import_access49.denyAll, update: import_access49.denyAll }
+      access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll }
     }),
-    attempts: (0, import_fields29.integer)({ defaultValue: 0, access: { read: import_access49.denyAll, create: import_access49.denyAll, update: import_access49.denyAll } }),
-    lastError: (0, import_fields29.text)({ defaultValue: "", access: { read: import_access49.denyAll, create: import_access49.denyAll, update: import_access49.denyAll } }),
-    startedAt: (0, import_fields29.timestamp)({ access: { read: import_access49.denyAll, create: import_access49.denyAll, update: import_access49.denyAll } }),
-    completedAt: (0, import_fields29.timestamp)({ access: { read: import_access49.denyAll, create: import_access49.denyAll, update: import_access49.denyAll } }),
-    leaseUntil: (0, import_fields29.timestamp)({ access: { read: import_access49.denyAll, create: import_access49.denyAll, update: import_access49.denyAll } }),
-    leaseToken: (0, import_fields29.text)({ access: { read: import_access49.denyAll, create: import_access49.denyAll, update: import_access49.denyAll } }),
+    attempts: (0, import_fields30.integer)({ defaultValue: 0, access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll } }),
+    lastError: (0, import_fields30.text)({ defaultValue: "", access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll } }),
+    startedAt: (0, import_fields30.timestamp)({ access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll } }),
+    completedAt: (0, import_fields30.timestamp)({ access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll } }),
+    leaseUntil: (0, import_fields30.timestamp)({ access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll } }),
+    leaseToken: (0, import_fields30.text)({ access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll } }),
     // Starter records this run created or adopted, their seeded values, the placeholder coach
     // accounts it created and the requested configuration: the provenance retries rely on.
-    manifest: (0, import_fields29.json)({ access: { read: import_access49.denyAll, create: import_access49.denyAll, update: import_access49.denyAll } }),
+    manifest: (0, import_fields30.json)({ access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll } }),
     ...trackingFields,
     trackingBasis: trackingBasisField
   }
 });
 
 // features/keystone/models/RefundAttempt.ts
-var import_core27 = require("@keystone-6/core");
-var import_access50 = require("@keystone-6/core/access");
-var import_fields30 = require("@keystone-6/core/fields");
+var import_core28 = require("@keystone-6/core");
+var import_access52 = require("@keystone-6/core/access");
+var import_fields31 = require("@keystone-6/core/fields");
 init_tenantRelationships();
 init_trackingFields();
-var RefundAttempt = (0, import_core27.list)({
-  access: { operation: { query: import_access50.denyAll, create: import_access50.denyAll, update: import_access50.denyAll, delete: import_access50.denyAll } },
+var RefundAttempt = (0, import_core28.list)({
+  access: { operation: { query: import_access52.denyAll, create: import_access52.denyAll, update: import_access52.denyAll, delete: import_access52.denyAll } },
   db: {
     extendPrismaSchema(schema) {
       return schema.replace(/\n}/, '\n  @@unique([organizationId, requestKey], map: "RefundAttempt_organization_request_key")\n}');
     }
   },
   fields: {
-    organization: (0, import_fields30.relationship)({ ref: "Organization.refundAttempts", access: { update: import_access50.denyAll }, db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
-    payment: (0, import_fields30.relationship)({ ref: "Payment.refundAttempts", access: { update: import_access50.denyAll }, db: { extendPrismaSchema: requiredRelationshipDb("payment") } }),
-    requestKey: (0, import_fields30.text)({ validation: { isRequired: true }, access: { read: import_access50.denyAll, create: import_access50.denyAll, update: import_access50.denyAll } }),
-    claimToken: (0, import_fields30.text)({ defaultValue: "", access: { read: import_access50.denyAll, create: import_access50.denyAll, update: import_access50.denyAll } }),
-    amount: (0, import_fields30.integer)({ validation: { isRequired: true }, access: { read: import_access50.denyAll, create: import_access50.denyAll, update: import_access50.denyAll } }),
-    startingRefundAmount: (0, import_fields30.integer)({ defaultValue: 0, validation: { isRequired: true }, access: { read: import_access50.denyAll, create: import_access50.denyAll, update: import_access50.denyAll } }),
-    status: (0, import_fields30.select)({ type: "string", options: [{ label: "Processing", value: "processing" }, { label: "Succeeded", value: "succeeded" }, { label: "Failed", value: "failed" }], defaultValue: "processing", access: { read: import_access50.denyAll, create: import_access50.denyAll, update: import_access50.denyAll } }),
-    providerRefundId: (0, import_fields30.text)({ defaultValue: "", access: { read: import_access50.denyAll, create: import_access50.denyAll, update: import_access50.denyAll } }),
+    organization: (0, import_fields31.relationship)({ ref: "Organization.refundAttempts", access: { update: import_access52.denyAll }, db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
+    payment: (0, import_fields31.relationship)({ ref: "Payment.refundAttempts", access: { update: import_access52.denyAll }, db: { extendPrismaSchema: requiredRelationshipDb("payment") } }),
+    requestKey: (0, import_fields31.text)({ validation: { isRequired: true }, access: { read: import_access52.denyAll, create: import_access52.denyAll, update: import_access52.denyAll } }),
+    claimToken: (0, import_fields31.text)({ defaultValue: "", access: { read: import_access52.denyAll, create: import_access52.denyAll, update: import_access52.denyAll } }),
+    amount: (0, import_fields31.integer)({ validation: { isRequired: true }, access: { read: import_access52.denyAll, create: import_access52.denyAll, update: import_access52.denyAll } }),
+    startingRefundAmount: (0, import_fields31.integer)({ defaultValue: 0, validation: { isRequired: true }, access: { read: import_access52.denyAll, create: import_access52.denyAll, update: import_access52.denyAll } }),
+    status: (0, import_fields31.select)({ type: "string", options: [{ label: "Processing", value: "processing" }, { label: "Succeeded", value: "succeeded" }, { label: "Failed", value: "failed" }], defaultValue: "processing", access: { read: import_access52.denyAll, create: import_access52.denyAll, update: import_access52.denyAll } }),
+    providerRefundId: (0, import_fields31.text)({ defaultValue: "", access: { read: import_access52.denyAll, create: import_access52.denyAll, update: import_access52.denyAll } }),
     // Frozen request/provider identity lives with its refund attempt, not in diagnostics.
-    reservation: (0, import_fields30.json)({ access: { read: import_access50.denyAll, create: import_access50.denyAll, update: import_access50.denyAll } }),
-    lastError: (0, import_fields30.text)({ defaultValue: "", access: { read: import_access50.denyAll, create: import_access50.denyAll, update: import_access50.denyAll } }),
-    requestedAt: (0, import_fields30.timestamp)({ access: { read: import_access50.denyAll, create: import_access50.denyAll, update: import_access50.denyAll } }),
-    completedAt: (0, import_fields30.timestamp)({ access: { read: import_access50.denyAll, create: import_access50.denyAll, update: import_access50.denyAll } }),
+    reservation: (0, import_fields31.json)({ access: { read: import_access52.denyAll, create: import_access52.denyAll, update: import_access52.denyAll } }),
+    lastError: (0, import_fields31.text)({ defaultValue: "", access: { read: import_access52.denyAll, create: import_access52.denyAll, update: import_access52.denyAll } }),
+    requestedAt: (0, import_fields31.timestamp)({ access: { read: import_access52.denyAll, create: import_access52.denyAll, update: import_access52.denyAll } }),
+    completedAt: (0, import_fields31.timestamp)({ access: { read: import_access52.denyAll, create: import_access52.denyAll, update: import_access52.denyAll } }),
     ...trackingFields,
     trackingBasis: trackingBasisField
   }
 });
 
 // features/keystone/models/MembershipBillingAttempt.ts
-var import_core28 = require("@keystone-6/core");
-var import_access51 = require("@keystone-6/core/access");
-var import_fields31 = require("@keystone-6/core/fields");
+var import_core29 = require("@keystone-6/core");
+var import_access53 = require("@keystone-6/core/access");
+var import_fields32 = require("@keystone-6/core/fields");
 init_tenantRelationships();
 init_trackingFields();
-var MembershipBillingAttempt = (0, import_core28.list)({
-  access: { operation: { query: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll, delete: import_access51.denyAll } },
+var MembershipBillingAttempt = (0, import_core29.list)({
+  access: { operation: { query: import_access53.denyAll, create: import_access53.denyAll, update: import_access53.denyAll, delete: import_access53.denyAll } },
   db: {
     extendPrismaSchema(schema) {
       return schema.replace(
@@ -9808,17 +9865,17 @@ var MembershipBillingAttempt = (0, import_core28.list)({
     }
   },
   fields: {
-    organization: (0, import_fields31.relationship)({
+    organization: (0, import_fields32.relationship)({
       ref: "Organization.membershipBillingAttempts",
-      access: { update: import_access51.denyAll },
+      access: { update: import_access53.denyAll },
       db: { extendPrismaSchema: requiredRelationshipDb("organization") }
     }),
-    membership: (0, import_fields31.relationship)({
+    membership: (0, import_fields32.relationship)({
       ref: "Membership.billingAttempts",
-      access: { update: import_access51.denyAll },
+      access: { update: import_access53.denyAll },
       db: { extendPrismaSchema: requiredRelationshipDb("membership") }
     }),
-    operation: (0, import_fields31.select)({
+    operation: (0, import_fields32.select)({
       type: "string",
       options: [
         { label: "Cancel", value: "cancel" },
@@ -9828,26 +9885,26 @@ var MembershipBillingAttempt = (0, import_core28.list)({
         { label: "Tier change", value: "tier-change" }
       ],
       validation: { isRequired: true },
-      access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll }
+      access: { read: import_access53.denyAll, create: import_access53.denyAll, update: import_access53.denyAll }
     }),
-    idempotencyKey: (0, import_fields31.text)({
+    idempotencyKey: (0, import_fields32.text)({
       validation: { isRequired: true },
-      access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll }
+      access: { read: import_access53.denyAll, create: import_access53.denyAll, update: import_access53.denyAll }
     }),
-    requestHash: (0, import_fields31.text)({
+    requestHash: (0, import_fields32.text)({
       validation: { isRequired: true },
-      access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll }
+      access: { read: import_access53.denyAll, create: import_access53.denyAll, update: import_access53.denyAll }
     }),
-    claimToken: (0, import_fields31.text)({
+    claimToken: (0, import_fields32.text)({
       validation: { isRequired: true },
-      access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll }
+      access: { read: import_access53.denyAll, create: import_access53.denyAll, update: import_access53.denyAll }
     }),
-    generation: (0, import_fields31.integer)({
+    generation: (0, import_fields32.integer)({
       defaultValue: 0,
       validation: { isRequired: true },
-      access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll }
+      access: { read: import_access53.denyAll, create: import_access53.denyAll, update: import_access53.denyAll }
     }),
-    status: (0, import_fields31.select)({
+    status: (0, import_fields32.select)({
       type: "string",
       options: [
         { label: "Processing", value: "processing" },
@@ -9856,47 +9913,47 @@ var MembershipBillingAttempt = (0, import_core28.list)({
       ],
       defaultValue: "processing",
       validation: { isRequired: true },
-      access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll }
+      access: { read: import_access53.denyAll, create: import_access53.denyAll, update: import_access53.denyAll }
     }),
-    leaseUntil: (0, import_fields31.timestamp)({ access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll } }),
-    lastError: (0, import_fields31.text)({
+    leaseUntil: (0, import_fields32.timestamp)({ access: { read: import_access53.denyAll, create: import_access53.denyAll, update: import_access53.denyAll } }),
+    lastError: (0, import_fields32.text)({
       defaultValue: "",
-      access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll }
+      access: { read: import_access53.denyAll, create: import_access53.denyAll, update: import_access53.denyAll }
     }),
-    requestedAt: (0, import_fields31.timestamp)({
+    requestedAt: (0, import_fields32.timestamp)({
       defaultValue: { kind: "now" },
       validation: { isRequired: true },
-      access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll }
+      access: { read: import_access53.denyAll, create: import_access53.denyAll, update: import_access53.denyAll }
     }),
-    completedAt: (0, import_fields31.timestamp)({ access: { read: import_access51.denyAll, create: import_access51.denyAll, update: import_access51.denyAll } }),
+    completedAt: (0, import_fields32.timestamp)({ access: { read: import_access53.denyAll, create: import_access53.denyAll, update: import_access53.denyAll } }),
     ...trackingFields,
     trackingBasis: trackingBasisField
   }
 });
 
 // features/keystone/models/AuthRateLimitBucket.ts
-var import_core29 = require("@keystone-6/core");
-var import_access52 = require("@keystone-6/core/access");
-var import_fields32 = require("@keystone-6/core/fields");
+var import_core30 = require("@keystone-6/core");
+var import_access54 = require("@keystone-6/core/access");
+var import_fields33 = require("@keystone-6/core/fields");
 init_trackingFields();
-var AuthRateLimitBucket = (0, import_core29.list)({
-  access: { operation: { query: import_access52.denyAll, create: import_access52.denyAll, update: import_access52.denyAll, delete: import_access52.denyAll } },
+var AuthRateLimitBucket = (0, import_core30.list)({
+  access: { operation: { query: import_access54.denyAll, create: import_access54.denyAll, update: import_access54.denyAll, delete: import_access54.denyAll } },
   db: {
     extendPrismaSchema(schema) {
       return schema.replace(/(\skey\s+String)\s+@default\(""\)/, "$1").replace(/(\scount\s+)Int\?(\s+@default\(0\))/, "$1Int$2").replace(/\n}/, '\n  @@unique([key], map: "AuthRateLimitBucket_key")\n}');
     }
   },
   fields: {
-    key: (0, import_fields32.text)({ validation: { isRequired: true }, access: { read: import_access52.denyAll, create: import_access52.denyAll, update: import_access52.denyAll } }),
-    count: (0, import_fields32.integer)({ defaultValue: 0, access: { read: import_access52.denyAll, create: import_access52.denyAll, update: import_access52.denyAll } }),
-    resetAt: (0, import_fields32.timestamp)({ access: { read: import_access52.denyAll, create: import_access52.denyAll, update: import_access52.denyAll } }),
+    key: (0, import_fields33.text)({ validation: { isRequired: true }, access: { read: import_access54.denyAll, create: import_access54.denyAll, update: import_access54.denyAll } }),
+    count: (0, import_fields33.integer)({ defaultValue: 0, access: { read: import_access54.denyAll, create: import_access54.denyAll, update: import_access54.denyAll } }),
+    resetAt: (0, import_fields33.timestamp)({ access: { read: import_access54.denyAll, create: import_access54.denyAll, update: import_access54.denyAll } }),
     ...trackingFields
   }
 });
 
 // features/keystone/models/Operations.ts
-var import_core30 = require("@keystone-6/core");
-var import_fields33 = require("@keystone-6/core/fields");
+var import_core31 = require("@keystone-6/core");
+var import_fields34 = require("@keystone-6/core/fields");
 init_access();
 init_tenantPolicy();
 init_trackingFields();
@@ -9905,116 +9962,79 @@ var access = {
   operation: { query: permissions.canManageAllRecords, create: () => false, update: () => false, delete: () => false },
   filter: { query: tenantFilter }
 };
-var organization = () => (0, import_fields33.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } });
-var OperationalNotice = (0, import_core30.list)({ access, fields: {
+var organization = () => (0, import_fields34.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } });
+var OperationalNotice = (0, import_core31.list)({ access, fields: {
   organization: organization(),
-  member: (0, import_fields33.relationship)({ ref: "Member" }),
-  key: (0, import_fields33.text)({ isIndexed: "unique" }),
-  kind: (0, import_fields33.text)(),
-  message: (0, import_fields33.text)(),
-  status: (0, import_fields33.text)({ defaultValue: "pending" }),
-  attempts: (0, import_fields33.integer)({ defaultValue: 0 }),
-  lastError: (0, import_fields33.text)(),
-  resolvedAt: (0, import_fields33.timestamp)(),
-  history: (0, import_fields33.json)({ defaultValue: [] }),
+  member: (0, import_fields34.relationship)({ ref: "Member" }),
+  key: (0, import_fields34.text)({ isIndexed: "unique" }),
+  kind: (0, import_fields34.text)(),
+  message: (0, import_fields34.text)(),
+  status: (0, import_fields34.text)({ defaultValue: "pending" }),
+  attempts: (0, import_fields34.integer)({ defaultValue: 0 }),
+  lastError: (0, import_fields34.text)(),
+  resolvedAt: (0, import_fields34.timestamp)(),
+  history: (0, import_fields34.json)({ defaultValue: [] }),
   ...trackingFields
 } });
-var ParticipationPolicy = (0, import_core30.list)({ access, fields: {
+var ParticipationPolicy = (0, import_core31.list)({ access, fields: {
   organization: organization(),
-  version: (0, import_fields33.text)(),
-  documentReference: (0, import_fields33.text)(),
+  version: (0, import_fields34.text)(),
+  documentReference: (0, import_fields34.text)(),
   // Snapshot of owner-pasted terms for this version; empty for external-document policies.
-  documentText: (0, import_fields33.text)({ ui: { displayMode: "textarea" } }),
-  enforceWaiver: (0, import_fields33.checkbox)({ defaultValue: true }),
-  adultOnly: (0, import_fields33.checkbox)({ defaultValue: true }),
-  healthPurpose: (0, import_fields33.text)(),
-  retentionDays: (0, import_fields33.integer)({ defaultValue: 365 }),
-  publishedBy: (0, import_fields33.text)(),
+  documentText: (0, import_fields34.text)({ ui: { displayMode: "textarea" } }),
+  enforceWaiver: (0, import_fields34.checkbox)({ defaultValue: true }),
+  adultOnly: (0, import_fields34.checkbox)({ defaultValue: true }),
+  healthPurpose: (0, import_fields34.text)(),
+  retentionDays: (0, import_fields34.integer)({ defaultValue: 365 }),
+  publishedBy: (0, import_fields34.text)(),
   ...trackingFields
 } });
-var ParticipationEvidence = (0, import_core30.list)({ access, fields: {
+var ParticipationEvidence = (0, import_core31.list)({ access, fields: {
   organization: organization(),
-  member: (0, import_fields33.relationship)({ ref: "Member", db: { extendPrismaSchema: restrictDeleteDb } }),
-  policy: (0, import_fields33.relationship)({ ref: "ParticipationPolicy" }),
-  key: (0, import_fields33.text)({ isIndexed: "unique" }),
-  requestHash: (0, import_fields33.text)(),
-  documentReference: (0, import_fields33.text)(),
-  verifiedBy: (0, import_fields33.text)(),
-  acceptedAt: (0, import_fields33.timestamp)(),
-  expiresAt: (0, import_fields33.timestamp)(),
-  revokedAt: (0, import_fields33.timestamp)(),
-  revocationReason: (0, import_fields33.text)(),
-  healthConsent: (0, import_fields33.checkbox)({ defaultValue: false }),
+  member: (0, import_fields34.relationship)({ ref: "Member", db: { extendPrismaSchema: restrictDeleteDb } }),
+  policy: (0, import_fields34.relationship)({ ref: "ParticipationPolicy" }),
+  key: (0, import_fields34.text)({ isIndexed: "unique" }),
+  requestHash: (0, import_fields34.text)(),
+  documentReference: (0, import_fields34.text)(),
+  verifiedBy: (0, import_fields34.text)(),
+  acceptedAt: (0, import_fields34.timestamp)(),
+  expiresAt: (0, import_fields34.timestamp)(),
+  revokedAt: (0, import_fields34.timestamp)(),
+  revocationReason: (0, import_fields34.text)(),
+  healthConsent: (0, import_fields34.checkbox)({ defaultValue: false }),
   // "acceptance" (terms accepted or verified) or "health_consent" (optional health-storage permission only).
-  kind: (0, import_fields33.text)({ defaultValue: "acceptance", validation: { isRequired: true } }),
+  kind: (0, import_fields34.text)({ defaultValue: "acceptance", validation: { isRequired: true } }),
   ...trackingFields
 } });
-var OperationsCase = (0, import_core30.list)({ access, fields: {
+var OperationsCase = (0, import_core31.list)({ access, fields: {
   organization: organization(),
-  member: (0, import_fields33.relationship)({ ref: "Member", db: { extendPrismaSchema: restrictDeleteDb } }),
-  key: (0, import_fields33.text)({ isIndexed: "unique" }),
-  requestHash: (0, import_fields33.text)(),
-  kind: (0, import_fields33.text)(),
-  reference: (0, import_fields33.text)(),
-  locationId: (0, import_fields33.text)(),
-  summary: (0, import_fields33.text)(),
-  status: (0, import_fields33.text)({ defaultValue: "open" }),
-  assignedTo: (0, import_fields33.text)(),
-  history: (0, import_fields33.json)({ defaultValue: [] }),
-  openedBy: (0, import_fields33.text)(),
-  closedAt: (0, import_fields33.timestamp)(),
+  member: (0, import_fields34.relationship)({ ref: "Member", db: { extendPrismaSchema: restrictDeleteDb } }),
+  key: (0, import_fields34.text)({ isIndexed: "unique" }),
+  requestHash: (0, import_fields34.text)(),
+  kind: (0, import_fields34.text)(),
+  reference: (0, import_fields34.text)(),
+  locationId: (0, import_fields34.text)(),
+  summary: (0, import_fields34.text)(),
+  status: (0, import_fields34.text)({ defaultValue: "open" }),
+  assignedTo: (0, import_fields34.text)(),
+  history: (0, import_fields34.json)({ defaultValue: [] }),
+  openedBy: (0, import_fields34.text)(),
+  closedAt: (0, import_fields34.timestamp)(),
   ...trackingFields
 } });
-var IntegrationCredential = (0, import_core30.list)({ access, fields: {
+var IntegrationCredential = (0, import_core31.list)({ access, fields: {
   organization: organization(),
-  label: (0, import_fields33.text)(),
-  digest: (0, import_fields33.text)({ isIndexed: "unique", access: { read: () => false } }),
-  scopes: (0, import_fields33.json)({ defaultValue: [] }),
-  partner: (0, import_fields33.text)(),
-  revokedAt: (0, import_fields33.timestamp)(),
-  expiresAt: (0, import_fields33.timestamp)(),
-  createdBy: (0, import_fields33.text)(),
+  label: (0, import_fields34.text)(),
+  digest: (0, import_fields34.text)({ isIndexed: "unique", access: { read: () => false } }),
+  scopes: (0, import_fields34.json)({ defaultValue: [] }),
+  partner: (0, import_fields34.text)(),
+  revokedAt: (0, import_fields34.timestamp)(),
+  expiresAt: (0, import_fields34.timestamp)(),
+  createdBy: (0, import_fields34.text)(),
   ...trackingFields
 } });
 
 // features/keystone/models/TrainingPackage.ts
-var import_core31 = require("@keystone-6/core");
-var import_access54 = require("@keystone-6/core/access");
-var import_fields34 = require("@keystone-6/core/fields");
-init_access();
-init_tenantPolicy();
-init_trackingFields();
-init_tenantRelationships();
-var TrainingPackage = (0, import_core31.list)({
-  db: { extendPrismaSchema: compoundUniqueDb("organizationId, purchaseReference") },
-  access: {
-    operation: { query: isSignedIn, create: import_access54.denyAll, update: import_access54.denyAll, delete: import_access54.denyAll },
-    filter: { query: ({ session }) => tenantFilter({ session }, canManageTenant({ session }, "canManageAppointments") ? void 0 : { member: { user: { id: { equals: session?.itemId } } } }) }
-  },
-  fields: {
-    organization: (0, import_fields34.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
-    member: (0, import_fields34.relationship)({ ref: "Member", db: { extendPrismaSchema: requiredRelationshipDb("member") } }),
-    location: (0, import_fields34.relationship)({ ref: "Location", db: { extendPrismaSchema: requiredRelationshipDb("location") } }),
-    serviceName: (0, import_fields34.text)({ validation: { isRequired: true } }),
-    durationMinutes: (0, import_fields34.integer)({ validation: { isRequired: true, min: 15, max: 480 } }),
-    totalCredits: (0, import_fields34.integer)({ validation: { isRequired: true, min: 1, max: 1e3 } }),
-    creditsRemaining: (0, import_fields34.integer)({ validation: { isRequired: true, min: 0 } }),
-    amount: (0, import_fields34.integer)({ validation: { isRequired: true, min: 1 } }),
-    currencyCode: (0, import_fields34.text)({ defaultValue: "USD" }),
-    purchaseReference: (0, import_fields34.text)({ validation: { isRequired: true } }),
-    purchasedAt: (0, import_fields34.timestamp)({ validation: { isRequired: true } }),
-    expiresAt: (0, import_fields34.timestamp)({ validation: { isRequired: true } }),
-    recordedBy: (0, import_fields34.relationship)({ ref: "User" }),
-    status: (0, import_fields34.select)({ options: ["active", "refunded"], defaultValue: "active", validation: { isRequired: true } }),
-    refundAmount: (0, import_fields34.integer)({ defaultValue: 0 }),
-    refundReference: (0, import_fields34.text)(),
-    refundedAt: (0, import_fields34.timestamp)(),
-    terms: (0, import_fields34.json)({ defaultValue: {} }),
-    ...trackingFields
-  }
-});
-
-// features/keystone/models/TrainingCreditEntry.ts
 var import_core32 = require("@keystone-6/core");
 var import_access56 = require("@keystone-6/core/access");
 var import_fields35 = require("@keystone-6/core/fields");
@@ -10022,38 +10042,75 @@ init_access();
 init_tenantPolicy();
 init_trackingFields();
 init_tenantRelationships();
-var TrainingCreditEntry = (0, import_core32.list)({
-  db: { extendPrismaSchema: compoundUniqueDb("organizationId, eventKey") },
+var TrainingPackage = (0, import_core32.list)({
+  db: { extendPrismaSchema: compoundUniqueDb("organizationId, purchaseReference") },
   access: {
     operation: { query: isSignedIn, create: import_access56.denyAll, update: import_access56.denyAll, delete: import_access56.denyAll },
-    filter: { query: ({ session }) => tenantFilter({ session }, canManageTenant({ session }, "canManageAppointments") ? void 0 : { trainingPackage: { member: { user: { id: { equals: session?.itemId } } } } }) }
+    filter: { query: ({ session }) => tenantFilter({ session }, canManageTenant({ session }, "canManageAppointments") ? void 0 : { member: { user: { id: { equals: session?.itemId } } } }) }
   },
   fields: {
     organization: (0, import_fields35.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
-    trainingPackage: (0, import_fields35.relationship)({ ref: "TrainingPackage", db: { extendPrismaSchema: requiredRelationshipDb("trainingPackage") } }),
-    appointment: (0, import_fields35.relationship)({ ref: "Appointment" }),
-    eventKey: (0, import_fields35.text)({ validation: { isRequired: true } }),
-    kind: (0, import_fields35.select)({ options: ["issued", "reserved", "restored", "refunded", "refund_reserved", "refund_released"], validation: { isRequired: true } }),
-    quantity: (0, import_fields35.integer)({ validation: { isRequired: true } }),
-    balanceAfter: (0, import_fields35.integer)({ validation: { isRequired: true, min: 0 } }),
-    actor: (0, import_fields35.relationship)({ ref: "User" }),
-    reason: (0, import_fields35.text)(),
+    member: (0, import_fields35.relationship)({ ref: "Member", db: { extendPrismaSchema: requiredRelationshipDb("member") } }),
+    location: (0, import_fields35.relationship)({ ref: "Location", db: { extendPrismaSchema: requiredRelationshipDb("location") } }),
+    serviceName: (0, import_fields35.text)({ validation: { isRequired: true } }),
+    durationMinutes: (0, import_fields35.integer)({ validation: { isRequired: true, min: 15, max: 480 } }),
+    totalCredits: (0, import_fields35.integer)({ validation: { isRequired: true, min: 1, max: 1e3 } }),
+    creditsRemaining: (0, import_fields35.integer)({ validation: { isRequired: true, min: 0 } }),
+    amount: (0, import_fields35.integer)({ validation: { isRequired: true, min: 1 } }),
+    currencyCode: (0, import_fields35.text)({ defaultValue: "USD" }),
+    purchaseReference: (0, import_fields35.text)({ validation: { isRequired: true } }),
+    purchasedAt: (0, import_fields35.timestamp)({ validation: { isRequired: true } }),
+    expiresAt: (0, import_fields35.timestamp)({ validation: { isRequired: true } }),
+    recordedBy: (0, import_fields35.relationship)({ ref: "User" }),
+    status: (0, import_fields35.select)({ options: ["active", "refunded"], defaultValue: "active", validation: { isRequired: true } }),
+    refundAmount: (0, import_fields35.integer)({ defaultValue: 0 }),
+    refundReference: (0, import_fields35.text)(),
+    refundedAt: (0, import_fields35.timestamp)(),
+    terms: (0, import_fields35.json)({ defaultValue: {} }),
+    ...trackingFields
+  }
+});
+
+// features/keystone/models/TrainingCreditEntry.ts
+var import_core33 = require("@keystone-6/core");
+var import_access58 = require("@keystone-6/core/access");
+var import_fields36 = require("@keystone-6/core/fields");
+init_access();
+init_tenantPolicy();
+init_trackingFields();
+init_tenantRelationships();
+var TrainingCreditEntry = (0, import_core33.list)({
+  db: { extendPrismaSchema: compoundUniqueDb("organizationId, eventKey") },
+  access: {
+    operation: { query: isSignedIn, create: import_access58.denyAll, update: import_access58.denyAll, delete: import_access58.denyAll },
+    filter: { query: ({ session }) => tenantFilter({ session }, canManageTenant({ session }, "canManageAppointments") ? void 0 : { trainingPackage: { member: { user: { id: { equals: session?.itemId } } } } }) }
+  },
+  fields: {
+    organization: (0, import_fields36.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
+    trainingPackage: (0, import_fields36.relationship)({ ref: "TrainingPackage", db: { extendPrismaSchema: requiredRelationshipDb("trainingPackage") } }),
+    appointment: (0, import_fields36.relationship)({ ref: "Appointment" }),
+    eventKey: (0, import_fields36.text)({ validation: { isRequired: true } }),
+    kind: (0, import_fields36.select)({ options: ["issued", "reserved", "restored", "refunded", "refund_reserved", "refund_released"], validation: { isRequired: true } }),
+    quantity: (0, import_fields36.integer)({ validation: { isRequired: true } }),
+    balanceAfter: (0, import_fields36.integer)({ validation: { isRequired: true, min: 0 } }),
+    actor: (0, import_fields36.relationship)({ ref: "User" }),
+    reason: (0, import_fields36.text)(),
     ...trackingFields
   }
 });
 
 // features/keystone/models/ContactMessage.ts
-var import_core33 = require("@keystone-6/core");
-var import_access58 = require("@keystone-6/core/access");
-var import_fields36 = require("@keystone-6/core/fields");
+var import_core34 = require("@keystone-6/core");
+var import_access60 = require("@keystone-6/core/access");
+var import_fields37 = require("@keystone-6/core/fields");
 init_tenantPolicy();
 init_trackingFields();
 init_tenantRelationships();
 var canManageMessages = (args) => canManageTenant(args, "canManageCommunications");
-var readOnly = { create: import_access58.denyAll, update: import_access58.denyAll };
-var ContactMessage = (0, import_core33.list)({
+var readOnly = { create: import_access60.denyAll, update: import_access60.denyAll };
+var ContactMessage = (0, import_core34.list)({
   access: {
-    operation: { query: canManageMessages, create: import_access58.denyAll, update: canManageMessages, delete: canManageMessages },
+    operation: { query: canManageMessages, create: import_access60.denyAll, update: canManageMessages, delete: canManageMessages },
     filter: { query: tenantFilter, update: tenantFilter, delete: tenantFilter },
     item: { update: (args) => tenantItemAccess(args), delete: (args) => tenantItemAccess(args) }
   },
@@ -10065,21 +10122,21 @@ var ContactMessage = (0, import_core33.list)({
     }
   },
   fields: {
-    organization: (0, import_fields36.relationship)({
+    organization: (0, import_fields37.relationship)({
       ref: "Organization",
       access: readOnly,
       graphql: { isNonNull: { read: true } },
       db: { extendPrismaSchema: requiredRelationshipDb("organization") }
     }),
-    subject: (0, import_fields36.text)({ access: readOnly, ui: { itemView: { fieldMode: "read" } } }),
-    reference: (0, import_fields36.text)({ access: readOnly, isIndexed: true, ui: { itemView: { fieldMode: "read" } } }),
-    name: (0, import_fields36.text)({ access: readOnly, validation: { isRequired: true }, ui: { itemView: { fieldMode: "read" } } }),
-    email: (0, import_fields36.text)({ access: readOnly, validation: { isRequired: true }, ui: { description: "Reply from the club's own email to this address, then set Status to Replied. Studio does not send replies.", itemView: { fieldMode: "read" } } }),
-    phone: (0, import_fields36.text)({ access: readOnly, ui: { itemView: { fieldMode: "read" } } }),
-    topic: (0, import_fields36.text)({ access: readOnly, ui: { itemView: { fieldMode: "read" } } }),
-    message: (0, import_fields36.text)({ access: readOnly, validation: { isRequired: true }, ui: { displayMode: "textarea", itemView: { fieldMode: "read" } } }),
-    sourcePath: (0, import_fields36.text)({ access: readOnly, ui: { description: "Storefront page the message was sent from", itemView: { fieldMode: "read" } } }),
-    status: (0, import_fields36.select)({
+    subject: (0, import_fields37.text)({ access: readOnly, ui: { itemView: { fieldMode: "read" } } }),
+    reference: (0, import_fields37.text)({ access: readOnly, isIndexed: true, ui: { itemView: { fieldMode: "read" } } }),
+    name: (0, import_fields37.text)({ access: readOnly, validation: { isRequired: true }, ui: { itemView: { fieldMode: "read" } } }),
+    email: (0, import_fields37.text)({ access: readOnly, validation: { isRequired: true }, ui: { description: "Reply from the club's own email to this address, then set Status to Replied. Studio does not send replies.", itemView: { fieldMode: "read" } } }),
+    phone: (0, import_fields37.text)({ access: readOnly, ui: { itemView: { fieldMode: "read" } } }),
+    topic: (0, import_fields37.text)({ access: readOnly, ui: { itemView: { fieldMode: "read" } } }),
+    message: (0, import_fields37.text)({ access: readOnly, validation: { isRequired: true }, ui: { displayMode: "textarea", itemView: { fieldMode: "read" } } }),
+    sourcePath: (0, import_fields37.text)({ access: readOnly, ui: { description: "Storefront page the message was sent from", itemView: { fieldMode: "read" } } }),
+    status: (0, import_fields37.select)({
       type: "string",
       options: [
         { label: "New", value: "new" },
@@ -10091,28 +10148,28 @@ var ContactMessage = (0, import_core33.list)({
       validation: { isRequired: true },
       ui: { displayMode: "segmented-control", description: "Replied: staff answered by email, phone or in person. Staff can't reset passwords; point sign-in requests to Forgot password on the storefront." }
     }),
-    staffNotes: (0, import_fields36.text)({ ui: { displayMode: "textarea", description: "Internal notes; never shown to the sender" } }),
+    staffNotes: (0, import_fields37.text)({ ui: { displayMode: "textarea", description: "Internal notes; never shown to the sender" } }),
     ...trackingFields
   }
 });
 
 // features/keystone/models/GiftCard.ts
-var import_core34 = require("@keystone-6/core");
-var import_access59 = require("@keystone-6/core/access");
-var import_fields37 = require("@keystone-6/core/fields");
+var import_core35 = require("@keystone-6/core");
+var import_access61 = require("@keystone-6/core/access");
+var import_fields38 = require("@keystone-6/core/fields");
 init_tenantPolicy();
 init_tenantRelationships();
 init_trackingFields();
-var GiftCard = (0, import_core34.list)({
+var GiftCard = (0, import_core35.list)({
   access: {
-    operation: { query: (args) => canManageTenant(args, "canManageRetail"), create: import_access59.denyAll, update: import_access59.denyAll, delete: import_access59.denyAll },
+    operation: { query: (args) => canManageTenant(args, "canManageRetail"), create: import_access61.denyAll, update: import_access61.denyAll, delete: import_access61.denyAll },
     filter: { query: tenantFilter }
   },
   ui: { hideCreate: true, hideDelete: true, listView: { initialColumns: ["code", "status", "initialValue", "balance", "recipientName", "expiresAt"] } },
   fields: {
-    organization: (0, import_fields37.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
-    code: (0, import_fields37.text)({ isIndexed: "unique", validation: { isRequired: true } }),
-    status: (0, import_fields37.select)({
+    organization: (0, import_fields38.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
+    code: (0, import_fields38.text)({ isIndexed: "unique", validation: { isRequired: true } }),
+    status: (0, import_fields38.select)({
       type: "string",
       options: [
         { label: "Active", value: "active" },
@@ -10122,98 +10179,98 @@ var GiftCard = (0, import_core34.list)({
       defaultValue: "active",
       validation: { isRequired: true }
     }),
-    initialValue: (0, import_fields37.integer)({ validation: { isRequired: true, min: 0 } }),
-    balance: (0, import_fields37.integer)({ validation: { isRequired: true, min: 0 } }),
-    purchaserName: (0, import_fields37.text)(),
-    purchaserEmail: (0, import_fields37.text)(),
-    recipientName: (0, import_fields37.text)(),
-    recipientEmail: (0, import_fields37.text)(),
-    message: (0, import_fields37.text)({ ui: { displayMode: "textarea" } }),
-    paymentSession: (0, import_fields37.relationship)({ ref: "PaymentSession" }),
-    stripePaymentIntentId: (0, import_fields37.text)(),
-    expiresAt: (0, import_fields37.timestamp)(),
-    activatedAt: (0, import_fields37.timestamp)(),
-    emailedAt: (0, import_fields37.timestamp)(),
-    refundedAt: (0, import_fields37.timestamp)(),
-    ledger: (0, import_fields37.json)({ defaultValue: [] }),
+    initialValue: (0, import_fields38.integer)({ validation: { isRequired: true, min: 0 } }),
+    balance: (0, import_fields38.integer)({ validation: { isRequired: true, min: 0 } }),
+    purchaserName: (0, import_fields38.text)(),
+    purchaserEmail: (0, import_fields38.text)(),
+    recipientName: (0, import_fields38.text)(),
+    recipientEmail: (0, import_fields38.text)(),
+    message: (0, import_fields38.text)({ ui: { displayMode: "textarea" } }),
+    paymentSession: (0, import_fields38.relationship)({ ref: "PaymentSession" }),
+    stripePaymentIntentId: (0, import_fields38.text)(),
+    expiresAt: (0, import_fields38.timestamp)(),
+    activatedAt: (0, import_fields38.timestamp)(),
+    emailedAt: (0, import_fields38.timestamp)(),
+    refundedAt: (0, import_fields38.timestamp)(),
+    ledger: (0, import_fields38.json)({ defaultValue: [] }),
     ...trackingFields
   }
 });
 
 // features/keystone/models/MemberImportRecord.ts
-var import_core35 = require("@keystone-6/core");
-var import_access60 = require("@keystone-6/core/access");
-var import_fields38 = require("@keystone-6/core/fields");
+var import_core36 = require("@keystone-6/core");
+var import_access62 = require("@keystone-6/core/access");
+var import_fields39 = require("@keystone-6/core/fields");
 init_access();
 init_tenantPolicy();
 init_trackingFields();
 init_tenantRelationships();
-var MemberImportRecord = (0, import_core35.list)({
-  access: { operation: { query: permissions.canManagePeople, create: import_access60.denyAll, update: import_access60.denyAll, delete: import_access60.denyAll }, filter: { query: tenantFilter } },
+var MemberImportRecord = (0, import_core36.list)({
+  access: { operation: { query: permissions.canManagePeople, create: import_access62.denyAll, update: import_access62.denyAll, delete: import_access62.denyAll }, filter: { query: tenantFilter } },
   hooks: { validateInput: validateTenantOwnership([{ field: "member", list: "member" }]) },
   fields: {
-    organization: (0, import_fields38.relationship)({ ref: "Organization", access: { update: import_access60.denyAll }, db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
-    key: (0, import_fields38.text)({ isIndexed: "unique", validation: { isRequired: true } }),
-    source: (0, import_fields38.text)({ validation: { isRequired: true } }),
-    externalId: (0, import_fields38.text)({ validation: { isRequired: true } }),
-    payloadHash: (0, import_fields38.text)({ validation: { isRequired: true } }),
-    status: (0, import_fields38.select)({ options: ["processing", "completed", "failed"], defaultValue: "processing" }),
-    member: (0, import_fields38.relationship)({ ref: "Member" }),
-    lastError: (0, import_fields38.text)(),
-    completedAt: (0, import_fields38.timestamp)(),
+    organization: (0, import_fields39.relationship)({ ref: "Organization", access: { update: import_access62.denyAll }, db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
+    key: (0, import_fields39.text)({ isIndexed: "unique", validation: { isRequired: true } }),
+    source: (0, import_fields39.text)({ validation: { isRequired: true } }),
+    externalId: (0, import_fields39.text)({ validation: { isRequired: true } }),
+    payloadHash: (0, import_fields39.text)({ validation: { isRequired: true } }),
+    status: (0, import_fields39.select)({ options: ["processing", "completed", "failed"], defaultValue: "processing" }),
+    member: (0, import_fields39.relationship)({ ref: "Member" }),
+    lastError: (0, import_fields39.text)(),
+    completedAt: (0, import_fields39.timestamp)(),
     ...trackingFields
   }
 });
 
 // features/keystone/models/RetailModels.ts
-var import_core36 = require("@keystone-6/core");
-var import_access62 = require("@keystone-6/core/access");
-var import_fields39 = require("@keystone-6/core/fields");
+var import_core37 = require("@keystone-6/core");
+var import_access64 = require("@keystone-6/core/access");
+var import_fields40 = require("@keystone-6/core/fields");
 init_tenantPolicy();
 init_tenantRelationships();
 init_trackingFields();
-var access2 = { operation: { query: (args) => canManageTenant(args, "canManageRetail"), create: import_access62.denyAll, update: import_access62.denyAll, delete: import_access62.denyAll }, filter: { query: tenantFilter } };
-var organization2 = () => (0, import_fields39.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } });
-var location = () => (0, import_fields39.relationship)({ ref: "Location", db: { extendPrismaSchema: requiredRelationshipDb("location") } });
-var RetailItem = (0, import_core36.list)({
+var access2 = { operation: { query: (args) => canManageTenant(args, "canManageRetail"), create: import_access64.denyAll, update: import_access64.denyAll, delete: import_access64.denyAll }, filter: { query: tenantFilter } };
+var organization2 = () => (0, import_fields40.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } });
+var location = () => (0, import_fields40.relationship)({ ref: "Location", db: { extendPrismaSchema: requiredRelationshipDb("location") } });
+var RetailItem = (0, import_core37.list)({
   access: access2,
   db: { extendPrismaSchema: compoundUniqueDb("organizationId, locationId, sku") },
-  fields: { organization: organization2(), location: location(), sku: (0, import_fields39.text)({ validation: { isRequired: true } }), name: (0, import_fields39.text)({ validation: { isRequired: true } }), unitAmount: (0, import_fields39.integer)({ validation: { isRequired: true, min: 0 } }), currencyCode: (0, import_fields39.text)({ defaultValue: "USD" }), stockOnHand: (0, import_fields39.integer)({ defaultValue: 0, validation: { min: 0 } }), isActive: (0, import_fields39.checkbox)({ defaultValue: true }), ...trackingFields }
+  fields: { organization: organization2(), location: location(), sku: (0, import_fields40.text)({ validation: { isRequired: true } }), name: (0, import_fields40.text)({ validation: { isRequired: true } }), unitAmount: (0, import_fields40.integer)({ validation: { isRequired: true, min: 0 } }), currencyCode: (0, import_fields40.text)({ defaultValue: "USD" }), stockOnHand: (0, import_fields40.integer)({ defaultValue: 0, validation: { min: 0 } }), isActive: (0, import_fields40.checkbox)({ defaultValue: true }), ...trackingFields }
 });
-var RetailSale = (0, import_core36.list)({
+var RetailSale = (0, import_core37.list)({
   access: access2,
   db: { extendPrismaSchema: compoundUniqueDb("organizationId, requestKey") },
-  fields: { organization: organization2(), location: location(), requestKey: (0, import_fields39.text)({ validation: { isRequired: true } }), requestHash: (0, import_fields39.text)({ validation: { isRequired: true } }), lines: (0, import_fields39.json)({ defaultValue: [] }), totalAmount: (0, import_fields39.integer)({ validation: { isRequired: true, min: 0 } }), currencyCode: (0, import_fields39.text)({ defaultValue: "USD" }), tender: (0, import_fields39.text)({ validation: { isRequired: true } }), paymentReference: (0, import_fields39.text)(), soldAt: (0, import_fields39.timestamp)({ validation: { isRequired: true } }), recordedBy: (0, import_fields39.relationship)({ ref: "User" }), ...trackingFields }
+  fields: { organization: organization2(), location: location(), requestKey: (0, import_fields40.text)({ validation: { isRequired: true } }), requestHash: (0, import_fields40.text)({ validation: { isRequired: true } }), lines: (0, import_fields40.json)({ defaultValue: [] }), totalAmount: (0, import_fields40.integer)({ validation: { isRequired: true, min: 0 } }), currencyCode: (0, import_fields40.text)({ defaultValue: "USD" }), tender: (0, import_fields40.text)({ validation: { isRequired: true } }), paymentReference: (0, import_fields40.text)(), soldAt: (0, import_fields40.timestamp)({ validation: { isRequired: true } }), recordedBy: (0, import_fields40.relationship)({ ref: "User" }), ...trackingFields }
 });
-var RetailReturn = (0, import_core36.list)({
+var RetailReturn = (0, import_core37.list)({
   access: access2,
   db: { extendPrismaSchema: compoundUniqueDb("organizationId, requestKey") },
-  fields: { organization: organization2(), location: location(), sale: (0, import_fields39.relationship)({ ref: "RetailSale", db: { extendPrismaSchema: requiredRelationshipDb("sale") } }), requestKey: (0, import_fields39.text)({ validation: { isRequired: true } }), requestHash: (0, import_fields39.text)({ validation: { isRequired: true } }), lines: (0, import_fields39.json)({ defaultValue: [] }), refundAmount: (0, import_fields39.integer)({ validation: { isRequired: true, min: 0 } }), refundReference: (0, import_fields39.text)(), tender: (0, import_fields39.text)({ validation: { isRequired: true } }), reason: (0, import_fields39.text)({ validation: { isRequired: true } }), returnedAt: (0, import_fields39.timestamp)({ validation: { isRequired: true } }), recordedBy: (0, import_fields39.relationship)({ ref: "User" }), ...trackingFields }
+  fields: { organization: organization2(), location: location(), sale: (0, import_fields40.relationship)({ ref: "RetailSale", db: { extendPrismaSchema: requiredRelationshipDb("sale") } }), requestKey: (0, import_fields40.text)({ validation: { isRequired: true } }), requestHash: (0, import_fields40.text)({ validation: { isRequired: true } }), lines: (0, import_fields40.json)({ defaultValue: [] }), refundAmount: (0, import_fields40.integer)({ validation: { isRequired: true, min: 0 } }), refundReference: (0, import_fields40.text)(), tender: (0, import_fields40.text)({ validation: { isRequired: true } }), reason: (0, import_fields40.text)({ validation: { isRequired: true } }), returnedAt: (0, import_fields40.timestamp)({ validation: { isRequired: true } }), recordedBy: (0, import_fields40.relationship)({ ref: "User" }), ...trackingFields }
 });
-var RetailStockEntry = (0, import_core36.list)({
+var RetailStockEntry = (0, import_core37.list)({
   access: access2,
   db: { extendPrismaSchema: compoundUniqueDb("organizationId, eventKey") },
-  fields: { organization: organization2(), location: location(), item: (0, import_fields39.relationship)({ ref: "RetailItem", db: { extendPrismaSchema: requiredRelationshipDb("item") } }), eventKey: (0, import_fields39.text)({ validation: { isRequired: true } }), requestHash: (0, import_fields39.text)(), quantity: (0, import_fields39.integer)({ validation: { isRequired: true } }), balanceAfter: (0, import_fields39.integer)({ validation: { isRequired: true, min: 0 } }), reason: (0, import_fields39.text)({ validation: { isRequired: true } }), recordedBy: (0, import_fields39.relationship)({ ref: "User" }), ...trackingFields }
+  fields: { organization: organization2(), location: location(), item: (0, import_fields40.relationship)({ ref: "RetailItem", db: { extendPrismaSchema: requiredRelationshipDb("item") } }), eventKey: (0, import_fields40.text)({ validation: { isRequired: true } }), requestHash: (0, import_fields40.text)(), quantity: (0, import_fields40.integer)({ validation: { isRequired: true } }), balanceAfter: (0, import_fields40.integer)({ validation: { isRequired: true, min: 0 } }), reason: (0, import_fields40.text)({ validation: { isRequired: true } }), recordedBy: (0, import_fields40.relationship)({ ref: "User" }), ...trackingFields }
 });
-var RetailClose = (0, import_core36.list)({
+var RetailClose = (0, import_core37.list)({
   access: access2,
   db: { extendPrismaSchema: compoundUniqueDb("organizationId, requestKey") },
-  fields: { organization: organization2(), location: location(), requestKey: (0, import_fields39.text)({ validation: { isRequired: true } }), requestHash: (0, import_fields39.text)({ validation: { isRequired: true } }), periodStart: (0, import_fields39.timestamp)({ validation: { isRequired: true } }), periodEnd: (0, import_fields39.timestamp)({ validation: { isRequired: true } }), openingAmount: (0, import_fields39.integer)({ validation: { min: 0 } }), expectedAmount: (0, import_fields39.integer)({ validation: { isRequired: true } }), countedAmount: (0, import_fields39.integer)({ validation: { isRequired: true, min: 0 } }), varianceAmount: (0, import_fields39.integer)({ validation: { isRequired: true } }), reason: (0, import_fields39.text)(), evidence: (0, import_fields39.json)({ defaultValue: {} }), recordedBy: (0, import_fields39.relationship)({ ref: "User" }), ...trackingFields }
+  fields: { organization: organization2(), location: location(), requestKey: (0, import_fields40.text)({ validation: { isRequired: true } }), requestHash: (0, import_fields40.text)({ validation: { isRequired: true } }), periodStart: (0, import_fields40.timestamp)({ validation: { isRequired: true } }), periodEnd: (0, import_fields40.timestamp)({ validation: { isRequired: true } }), openingAmount: (0, import_fields40.integer)({ validation: { min: 0 } }), expectedAmount: (0, import_fields40.integer)({ validation: { isRequired: true } }), countedAmount: (0, import_fields40.integer)({ validation: { isRequired: true, min: 0 } }), varianceAmount: (0, import_fields40.integer)({ validation: { isRequired: true } }), reason: (0, import_fields40.text)(), evidence: (0, import_fields40.json)({ defaultValue: {} }), recordedBy: (0, import_fields40.relationship)({ ref: "User" }), ...trackingFields }
 });
 
 // features/keystone/models/CounterPaymentAttempt.ts
-var import_core37 = require("@keystone-6/core");
-var import_access63 = require("@keystone-6/core/access");
-var import_fields40 = require("@keystone-6/core/fields");
+var import_core38 = require("@keystone-6/core");
+var import_access65 = require("@keystone-6/core/access");
+var import_fields41 = require("@keystone-6/core/fields");
 init_tenantRelationships();
 init_trackingFields();
-var CounterPaymentAttempt = (0, import_core37.list)({
-  access: { operation: { query: import_access63.denyAll, create: import_access63.denyAll, update: import_access63.denyAll, delete: import_access63.denyAll } },
+var CounterPaymentAttempt = (0, import_core38.list)({
+  access: { operation: { query: import_access65.denyAll, create: import_access65.denyAll, update: import_access65.denyAll, delete: import_access65.denyAll } },
   db: { extendPrismaSchema: compoundUniqueDb("organizationId, requestKey") },
   fields: {
-    organization: (0, import_fields40.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
-    location: (0, import_fields40.relationship)({ ref: "Location", db: { extendPrismaSchema: requiredRelationshipDb("location") } }),
-    purpose: (0, import_fields40.select)({
+    organization: (0, import_fields41.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
+    location: (0, import_fields41.relationship)({ ref: "Location", db: { extendPrismaSchema: requiredRelationshipDb("location") } }),
+    purpose: (0, import_fields41.select)({
       type: "string",
       options: [
         { label: "Retail sale", value: "retail_sale" },
@@ -10224,9 +10281,9 @@ var CounterPaymentAttempt = (0, import_core37.list)({
       ],
       validation: { isRequired: true }
     }),
-    requestKey: (0, import_fields40.text)({ validation: { isRequired: true } }),
-    requestHash: (0, import_fields40.text)({ validation: { isRequired: true } }),
-    status: (0, import_fields40.select)({
+    requestKey: (0, import_fields41.text)({ validation: { isRequired: true } }),
+    requestHash: (0, import_fields41.text)({ validation: { isRequired: true } }),
+    status: (0, import_fields41.select)({
       type: "string",
       options: [
         { label: "Reserved", value: "reserved" },
@@ -10242,46 +10299,46 @@ var CounterPaymentAttempt = (0, import_core37.list)({
       defaultValue: "reserved",
       validation: { isRequired: true }
     }),
-    amount: (0, import_fields40.integer)({ validation: { isRequired: true, min: 0 } }),
-    currencyCode: (0, import_fields40.text)({ defaultValue: "USD" }),
+    amount: (0, import_fields41.integer)({ validation: { isRequired: true, min: 0 } }),
+    currencyCode: (0, import_fields41.text)({ defaultValue: "USD" }),
     // Accepted lines/terms, captured when the attempt is reserved and never re-derived.
-    quote: (0, import_fields40.json)({ defaultValue: {} }),
-    providerId: (0, import_fields40.text)({ defaultValue: "" }),
-    providerKey: (0, import_fields40.text)({ defaultValue: "" }),
-    providerCheckoutId: (0, import_fields40.text)({ defaultValue: "" }),
-    providerPaymentId: (0, import_fields40.text)({ defaultValue: "" }),
-    providerRefundId: (0, import_fields40.text)({ defaultValue: "" }),
-    claimToken: (0, import_fields40.text)({ defaultValue: "" }),
-    result: (0, import_fields40.json)({ defaultValue: {} }),
-    lastError: (0, import_fields40.text)({ defaultValue: "" }),
-    expiresAt: (0, import_fields40.timestamp)(),
-    resolvedAt: (0, import_fields40.timestamp)(),
-    recordedBy: (0, import_fields40.relationship)({ ref: "User" }),
+    quote: (0, import_fields41.json)({ defaultValue: {} }),
+    providerId: (0, import_fields41.text)({ defaultValue: "" }),
+    providerKey: (0, import_fields41.text)({ defaultValue: "" }),
+    providerCheckoutId: (0, import_fields41.text)({ defaultValue: "" }),
+    providerPaymentId: (0, import_fields41.text)({ defaultValue: "" }),
+    providerRefundId: (0, import_fields41.text)({ defaultValue: "" }),
+    claimToken: (0, import_fields41.text)({ defaultValue: "" }),
+    result: (0, import_fields41.json)({ defaultValue: {} }),
+    lastError: (0, import_fields41.text)({ defaultValue: "" }),
+    expiresAt: (0, import_fields41.timestamp)(),
+    resolvedAt: (0, import_fields41.timestamp)(),
+    recordedBy: (0, import_fields41.relationship)({ ref: "User" }),
     ...trackingFields
   }
 });
 
 // features/keystone/models/StaffIntent.ts
-var import_core38 = require("@keystone-6/core");
-var import_access64 = require("@keystone-6/core/access");
-var import_fields41 = require("@keystone-6/core/fields");
+var import_core39 = require("@keystone-6/core");
+var import_access66 = require("@keystone-6/core/access");
+var import_fields42 = require("@keystone-6/core/fields");
 init_tenantRelationships();
 init_trackingFields();
-var StaffIntent = (0, import_core38.list)({
-  access: { operation: { query: import_access64.denyAll, create: import_access64.denyAll, update: import_access64.denyAll, delete: import_access64.denyAll } },
+var StaffIntent = (0, import_core39.list)({
+  access: { operation: { query: import_access66.denyAll, create: import_access66.denyAll, update: import_access66.denyAll, delete: import_access66.denyAll } },
   db: { extendPrismaSchema: compoundUniqueDb("organizationId, requestKey") },
   ui: { isHidden: true },
   fields: {
-    organization: (0, import_fields41.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
-    actor: (0, import_fields41.relationship)({ ref: "User" }),
-    workspace: (0, import_fields41.text)({ validation: { isRequired: true } }),
-    operation: (0, import_fields41.text)({ validation: { isRequired: true } }),
-    scope: (0, import_fields41.text)(),
-    requestKey: (0, import_fields41.text)({ validation: { isRequired: true } }),
-    requestHash: (0, import_fields41.text)({ validation: { isRequired: true } }),
+    organization: (0, import_fields42.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
+    actor: (0, import_fields42.relationship)({ ref: "User" }),
+    workspace: (0, import_fields42.text)({ validation: { isRequired: true } }),
+    operation: (0, import_fields42.text)({ validation: { isRequired: true } }),
+    scope: (0, import_fields42.text)(),
+    requestKey: (0, import_fields42.text)({ validation: { isRequired: true } }),
+    requestHash: (0, import_fields42.text)({ validation: { isRequired: true } }),
     // Submitted form values, exactly as sent; private to the actor and cleared on resolution.
-    form: (0, import_fields41.json)({ defaultValue: {} }),
-    status: (0, import_fields41.select)({
+    form: (0, import_fields42.json)({ defaultValue: {} }),
+    status: (0, import_fields42.select)({
       type: "string",
       options: [
         { label: "Not confirmed", value: "pending" },
@@ -10292,10 +10349,10 @@ var StaffIntent = (0, import_core38.list)({
       validation: { isRequired: true }
     }),
     // What the operation returned when it was confirmed (ids only), for an exact replay.
-    result: (0, import_fields41.json)({ defaultValue: {} }),
-    lastError: (0, import_fields41.text)(),
-    expiresAt: (0, import_fields41.timestamp)(),
-    resolvedAt: (0, import_fields41.timestamp)(),
+    result: (0, import_fields42.json)({ defaultValue: {} }),
+    lastError: (0, import_fields42.text)(),
+    expiresAt: (0, import_fields42.timestamp)(),
+    resolvedAt: (0, import_fields42.timestamp)(),
     ...trackingFields
   }
 });
@@ -10304,85 +10361,6 @@ var StaffIntent = (0, import_core38.list)({
 init_Spot();
 
 // features/keystone/models/Credits.ts
-var import_core40 = require("@keystone-6/core");
-var import_access67 = require("@keystone-6/core/access");
-var import_fields43 = require("@keystone-6/core/fields");
-init_access();
-init_tenantPolicy();
-init_trackingFields();
-init_tenantRelationships();
-var kindOptions = [{ label: "Group class", value: "group" }, { label: "Private", value: "private" }, { label: "Duet or trio", value: "duet" }];
-var ownOrStaff = ({ session }) => tenantFilter({ session }, canManageTenant({ session }, "canManageAllRecords") || session?.data?.role?.canManageCheckIns ? void 0 : { member: { user: { id: { equals: session?.itemId } } } });
-var ClassPack = (0, import_core40.list)({
-  db: { extendPrismaSchema: compoundUniqueDb("organizationId, name") },
-  access: {
-    operation: { query: () => true, create: permissions.canManageAllRecords, update: permissions.canManageAllRecords, delete: import_access67.denyAll },
-    filter: { query: ({ session }) => session?.data?.role?.canManageAllRecords ? tenantFilter({ session }) : { isActive: { equals: true } }, update: tenantFilter }
-  },
-  ui: { listView: { initialColumns: ["name", "kind", "quantity", "price", "validDays", "introOnly", "isActive"] } },
-  fields: {
-    organization: (0, import_fields43.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
-    name: (0, import_fields43.text)({ validation: { isRequired: true } }),
-    description: (0, import_fields43.text)({ ui: { displayMode: "textarea" } }),
-    kind: (0, import_fields43.select)({ type: "string", options: kindOptions, defaultValue: "group", validation: { isRequired: true } }),
-    quantity: (0, import_fields43.integer)({ validation: { isRequired: true, min: 1, max: 500 } }),
-    price: (0, import_fields43.integer)({ validation: { isRequired: true, min: 0, max: 1e7 }, ui: { description: "Price in cents" } }),
-    validDays: (0, import_fields43.integer)({ validation: { isRequired: true, min: 1, max: 3650 } }),
-    introOnly: (0, import_fields43.checkbox)({ defaultValue: false, ui: { description: "Intro offer: one purchase per client, matched on account, email and phone" } }),
-    firstTimersOnly: (0, import_fields43.checkbox)({ defaultValue: false, ui: { description: "Also refuse anyone who has booked a class before" } }),
-    activatesOn: (0, import_fields43.select)({ type: "string", options: [{ label: "On purchase", value: "purchase" }, { label: "On first booking", value: "first_booking" }], defaultValue: "purchase", validation: { isRequired: true } }),
-    locations: (0, import_fields43.relationship)({ ref: "Location", many: true, ui: { description: "Empty means every location" } }),
-    sortOrder: (0, import_fields43.integer)({ defaultValue: 0 }),
-    isActive: (0, import_fields43.checkbox)({ defaultValue: true }),
-    ...trackingFields
-  }
-});
-var CreditGrant = (0, import_core40.list)({
-  db: { extendPrismaSchema: (schema) => compoundUniqueDb("organizationId, sourceKey")(schema).replace(/\n}$/, '\n  @@index([organizationId, memberId, kind, status, expiresAt], map: "CreditGrant_spend_idx")\n}') },
-  access: { operation: { query: isSignedIn, create: import_access67.denyAll, update: import_access67.denyAll, delete: import_access67.denyAll }, filter: { query: ownOrStaff } },
-  ui: { listView: { initialColumns: ["member", "source", "kind", "quantity", "remaining", "expiresAt", "status"] } },
-  fields: {
-    organization: (0, import_fields43.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
-    member: (0, import_fields43.relationship)({ ref: "Member", db: { extendPrismaSchema: requiredRelationshipDb("member") } }),
-    source: (0, import_fields43.select)({ type: "string", options: ["membership_period", "pack", "intro", "comp", "import"].map((value) => ({ label: value, value })), validation: { isRequired: true } }),
-    /** Unique per organization: the payment, desk sale or import row that created this grant. */
-    sourceKey: (0, import_fields43.text)({ validation: { isRequired: true } }),
-    kind: (0, import_fields43.select)({ type: "string", options: kindOptions, defaultValue: "group", validation: { isRequired: true } }),
-    classPack: (0, import_fields43.relationship)({ ref: "ClassPack" }),
-    membership: (0, import_fields43.relationship)({ ref: "Membership" }),
-    payment: (0, import_fields43.relationship)({ ref: "Payment" }),
-    quantity: (0, import_fields43.integer)({ validation: { isRequired: true, min: -1 } }),
-    remaining: (0, import_fields43.integer)({ validation: { isRequired: true, min: -1 } }),
-    validFrom: (0, import_fields43.timestamp)({ validation: { isRequired: true } }),
-    /** Null until first booking for packs that activate on first booking. */
-    expiresAt: (0, import_fields43.timestamp)(),
-    validDays: (0, import_fields43.integer)({ validation: { min: 1 } }),
-    status: (0, import_fields43.select)({ type: "string", options: ["active", "refunded", "revoked"].map((value) => ({ label: value, value })), defaultValue: "active", validation: { isRequired: true } }),
-    priceSnapshot: (0, import_fields43.json)({ defaultValue: {} }),
-    note: (0, import_fields43.text)(),
-    ...trackingFields
-  }
-});
-var CreditEntry = (0, import_core40.list)({
-  db: { extendPrismaSchema: compoundUniqueDb("organizationId, eventKey") },
-  access: { operation: { query: isSignedIn, create: import_access67.denyAll, update: import_access67.denyAll, delete: import_access67.denyAll }, filter: { query: ownOrStaff } },
-  fields: {
-    organization: (0, import_fields43.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
-    member: (0, import_fields43.relationship)({ ref: "Member", db: { extendPrismaSchema: requiredRelationshipDb("member") } }),
-    grant: (0, import_fields43.relationship)({ ref: "CreditGrant", db: { extendPrismaSchema: requiredRelationshipDb("grant") } }),
-    eventKey: (0, import_fields43.text)({ validation: { isRequired: true } }),
-    kind: (0, import_fields43.select)({ type: "string", options: ["grant", "debit", "restore", "expire", "refund", "adjust"].map((value) => ({ label: value, value })), validation: { isRequired: true } }),
-    delta: (0, import_fields43.integer)({ validation: { isRequired: true } }),
-    balanceAfter: (0, import_fields43.integer)({ validation: { isRequired: true, min: -1 } }),
-    booking: (0, import_fields43.relationship)({ ref: "ClassBooking" }),
-    appointment: (0, import_fields43.relationship)({ ref: "Appointment" }),
-    actor: (0, import_fields43.relationship)({ ref: "User" }),
-    reason: (0, import_fields43.text)(),
-    ...trackingFields
-  }
-});
-
-// features/keystone/models/Fee.ts
 var import_core41 = require("@keystone-6/core");
 var import_access69 = require("@keystone-6/core/access");
 var import_fields44 = require("@keystone-6/core/fields");
@@ -10390,38 +10368,78 @@ init_access();
 init_tenantPolicy();
 init_trackingFields();
 init_tenantRelationships();
-var Fee = (0, import_core41.list)({
-  db: { extendPrismaSchema: compoundUniqueDb("organizationId, feeKey") },
+var kindOptions = [{ label: "Group class", value: "group" }, { label: "Private", value: "private" }, { label: "Duet or trio", value: "duet" }];
+var ownOrStaff = ({ session }) => tenantFilter({ session }, canManageTenant({ session }, "canManageAllRecords") || session?.data?.role?.canManageCheckIns ? void 0 : { member: { user: { id: { equals: session?.itemId } } } });
+var ClassPack = (0, import_core41.list)({
+  db: { extendPrismaSchema: compoundUniqueDb("organizationId, name") },
   access: {
-    operation: { query: isSignedIn, create: import_access69.denyAll, update: import_access69.denyAll, delete: import_access69.denyAll },
-    filter: { query: ({ session }) => tenantFilter({ session }, canManageTenant({ session }, "canManageAllRecords") || session?.data?.role?.canManageCheckIns ? void 0 : { member: { user: { id: { equals: session?.itemId } } } }) }
+    operation: { query: () => true, create: permissions.canManageAllRecords, update: permissions.canManageAllRecords, delete: import_access69.denyAll },
+    filter: { query: ({ session }) => session?.data?.role?.canManageAllRecords ? tenantFilter({ session }) : { isActive: { equals: true } }, update: tenantFilter }
   },
-  ui: { listView: { initialColumns: ["member", "kind", "amount", "status", "createdAt"] } },
+  ui: { listView: { initialColumns: ["name", "kind", "quantity", "price", "validDays", "introOnly", "isActive"] } },
+  fields: {
+    organization: (0, import_fields44.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
+    name: (0, import_fields44.text)({ validation: { isRequired: true } }),
+    description: (0, import_fields44.text)({ ui: { displayMode: "textarea" } }),
+    kind: (0, import_fields44.select)({ type: "string", options: kindOptions, defaultValue: "group", validation: { isRequired: true } }),
+    quantity: (0, import_fields44.integer)({ validation: { isRequired: true, min: 1, max: 500 } }),
+    price: (0, import_fields44.integer)({ validation: { isRequired: true, min: 0, max: 1e7 }, ui: { description: "Price in cents" } }),
+    validDays: (0, import_fields44.integer)({ validation: { isRequired: true, min: 1, max: 3650 } }),
+    introOnly: (0, import_fields44.checkbox)({ defaultValue: false, ui: { description: "Intro offer: one purchase per client, matched on account, email and phone" } }),
+    firstTimersOnly: (0, import_fields44.checkbox)({ defaultValue: false, ui: { description: "Also refuse anyone who has booked a class before" } }),
+    activatesOn: (0, import_fields44.select)({ type: "string", options: [{ label: "On purchase", value: "purchase" }, { label: "On first booking", value: "first_booking" }], defaultValue: "purchase", validation: { isRequired: true } }),
+    locations: (0, import_fields44.relationship)({ ref: "Location", many: true, ui: { description: "Empty means every location" } }),
+    sortOrder: (0, import_fields44.integer)({ defaultValue: 0 }),
+    isActive: (0, import_fields44.checkbox)({ defaultValue: true }),
+    ...trackingFields
+  }
+});
+var CreditGrant = (0, import_core41.list)({
+  db: { extendPrismaSchema: (schema) => compoundUniqueDb("organizationId, sourceKey")(schema).replace(/\n}$/, '\n  @@index([organizationId, memberId, kind, status, expiresAt], map: "CreditGrant_spend_idx")\n}') },
+  access: { operation: { query: isSignedIn, create: import_access69.denyAll, update: import_access69.denyAll, delete: import_access69.denyAll }, filter: { query: ownOrStaff } },
+  ui: { listView: { initialColumns: ["member", "source", "kind", "quantity", "remaining", "expiresAt", "status"] } },
   fields: {
     organization: (0, import_fields44.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
     member: (0, import_fields44.relationship)({ ref: "Member", db: { extendPrismaSchema: requiredRelationshipDb("member") } }),
+    source: (0, import_fields44.select)({ type: "string", options: ["membership_period", "pack", "intro", "comp", "import"].map((value) => ({ label: value, value })), validation: { isRequired: true } }),
+    /** Unique per organization: the payment, desk sale or import row that created this grant. */
+    sourceKey: (0, import_fields44.text)({ validation: { isRequired: true } }),
+    kind: (0, import_fields44.select)({ type: "string", options: kindOptions, defaultValue: "group", validation: { isRequired: true } }),
+    classPack: (0, import_fields44.relationship)({ ref: "ClassPack" }),
+    membership: (0, import_fields44.relationship)({ ref: "Membership" }),
+    payment: (0, import_fields44.relationship)({ ref: "Payment" }),
+    quantity: (0, import_fields44.integer)({ validation: { isRequired: true, min: -1 } }),
+    remaining: (0, import_fields44.integer)({ validation: { isRequired: true, min: -1 } }),
+    validFrom: (0, import_fields44.timestamp)({ validation: { isRequired: true } }),
+    /** Null until first booking for packs that activate on first booking. */
+    expiresAt: (0, import_fields44.timestamp)(),
+    validDays: (0, import_fields44.integer)({ validation: { min: 1 } }),
+    status: (0, import_fields44.select)({ type: "string", options: ["active", "refunded", "revoked"].map((value) => ({ label: value, value })), defaultValue: "active", validation: { isRequired: true } }),
+    priceSnapshot: (0, import_fields44.json)({ defaultValue: {} }),
+    note: (0, import_fields44.text)(),
+    ...trackingFields
+  }
+});
+var CreditEntry = (0, import_core41.list)({
+  db: { extendPrismaSchema: compoundUniqueDb("organizationId, eventKey") },
+  access: { operation: { query: isSignedIn, create: import_access69.denyAll, update: import_access69.denyAll, delete: import_access69.denyAll }, filter: { query: ownOrStaff } },
+  fields: {
+    organization: (0, import_fields44.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
+    member: (0, import_fields44.relationship)({ ref: "Member", db: { extendPrismaSchema: requiredRelationshipDb("member") } }),
+    grant: (0, import_fields44.relationship)({ ref: "CreditGrant", db: { extendPrismaSchema: requiredRelationshipDb("grant") } }),
+    eventKey: (0, import_fields44.text)({ validation: { isRequired: true } }),
+    kind: (0, import_fields44.select)({ type: "string", options: ["grant", "debit", "restore", "expire", "refund", "adjust"].map((value) => ({ label: value, value })), validation: { isRequired: true } }),
+    delta: (0, import_fields44.integer)({ validation: { isRequired: true } }),
+    balanceAfter: (0, import_fields44.integer)({ validation: { isRequired: true, min: -1 } }),
     booking: (0, import_fields44.relationship)({ ref: "ClassBooking" }),
     appointment: (0, import_fields44.relationship)({ ref: "Appointment" }),
-    /** One fee per booking and kind: `late_cancel:<bookingId>` or `no_show:<bookingId>`. */
-    feeKey: (0, import_fields44.text)({ validation: { isRequired: true } }),
-    kind: (0, import_fields44.select)({ type: "string", options: [{ label: "Late cancel", value: "late_cancel" }, { label: "No show", value: "no_show" }], validation: { isRequired: true } }),
-    amount: (0, import_fields44.integer)({ validation: { isRequired: true, min: 0 } }),
-    currencyCode: (0, import_fields44.text)({ defaultValue: "USD", validation: { isRequired: true } }),
-    status: (0, import_fields44.select)({ type: "string", options: ["assessed", "charged", "owed", "waived", "refunded", "void"].map((value) => ({ label: value, value })), defaultValue: "assessed", validation: { isRequired: true } }),
-    payment: (0, import_fields44.relationship)({ ref: "Payment" }),
-    providerPaymentIntentId: (0, import_fields44.text)(),
-    failureMessage: (0, import_fields44.text)(),
-    waivedBy: (0, import_fields44.relationship)({ ref: "User" }),
-    waivedReason: (0, import_fields44.text)(),
-    /** "allowance" when the waiver allowance waived it, "staff" when a person did. */
-    waivedBasis: (0, import_fields44.text)(),
-    refundedAt: (0, import_fields44.timestamp)(),
-    history: (0, import_fields44.json)({ defaultValue: [] }),
+    actor: (0, import_fields44.relationship)({ ref: "User" }),
+    reason: (0, import_fields44.text)(),
     ...trackingFields
   }
 });
 
-// features/keystone/models/Payroll.ts
+// features/keystone/models/Fee.ts
 var import_core42 = require("@keystone-6/core");
 var import_access71 = require("@keystone-6/core/access");
 var import_fields45 = require("@keystone-6/core/fields");
@@ -10429,68 +10447,107 @@ init_access();
 init_tenantPolicy();
 init_trackingFields();
 init_tenantRelationships();
+var Fee = (0, import_core42.list)({
+  db: { extendPrismaSchema: (schema) => compoundUniqueDb("organizationId, feeKey")(schema).replace(/\n}$/, '\n  @@index([organizationId, memberId, status], map: "Fee_owed_idx")\n}') },
+  access: {
+    operation: { query: isSignedIn, create: import_access71.denyAll, update: import_access71.denyAll, delete: import_access71.denyAll },
+    filter: { query: ({ session }) => tenantFilter({ session }, canManageTenant({ session }, "canManageAllRecords") || session?.data?.role?.canManageCheckIns ? void 0 : { member: { user: { id: { equals: session?.itemId } } } }) }
+  },
+  ui: { listView: { initialColumns: ["member", "kind", "amount", "status", "createdAt"] } },
+  fields: {
+    organization: (0, import_fields45.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
+    member: (0, import_fields45.relationship)({ ref: "Member", db: { extendPrismaSchema: requiredRelationshipDb("member") } }),
+    booking: (0, import_fields45.relationship)({ ref: "ClassBooking" }),
+    appointment: (0, import_fields45.relationship)({ ref: "Appointment" }),
+    /** One fee per booking and kind: `late_cancel:<bookingId>` or `no_show:<bookingId>`. */
+    feeKey: (0, import_fields45.text)({ validation: { isRequired: true } }),
+    kind: (0, import_fields45.select)({ type: "string", options: [{ label: "Late cancel", value: "late_cancel" }, { label: "No show", value: "no_show" }], validation: { isRequired: true } }),
+    amount: (0, import_fields45.integer)({ validation: { isRequired: true, min: 0 } }),
+    currencyCode: (0, import_fields45.text)({ defaultValue: "USD", validation: { isRequired: true } }),
+    status: (0, import_fields45.select)({ type: "string", options: ["assessed", "charged", "owed", "waived", "refunded", "void"].map((value) => ({ label: value, value })), defaultValue: "assessed", validation: { isRequired: true } }),
+    payment: (0, import_fields45.relationship)({ ref: "Payment" }),
+    providerPaymentIntentId: (0, import_fields45.text)(),
+    failureMessage: (0, import_fields45.text)(),
+    waivedBy: (0, import_fields45.relationship)({ ref: "User" }),
+    waivedReason: (0, import_fields45.text)(),
+    /** "allowance" when the waiver allowance waived it, "staff" when a person did. */
+    waivedBasis: (0, import_fields45.text)(),
+    refundedAt: (0, import_fields45.timestamp)(),
+    history: (0, import_fields45.json)({ defaultValue: [] }),
+    ...trackingFields
+  }
+});
+
+// features/keystone/models/Payroll.ts
+var import_core43 = require("@keystone-6/core");
+var import_access73 = require("@keystone-6/core/access");
+var import_fields46 = require("@keystone-6/core/fields");
+init_access();
+init_tenantPolicy();
+init_trackingFields();
+init_tenantRelationships();
 var payrollFilter = ({ session }) => tenantFilter({ session }, session?.data?.role?.canManagePayroll ? void 0 : { instructor: { user: { id: { equals: session?.itemId } } } });
-var PayRate = (0, import_core42.list)({
-  access: { operation: { query: isSignedIn, create: import_access71.denyAll, update: import_access71.denyAll, delete: import_access71.denyAll }, filter: { query: payrollFilter } },
+var PayRate = (0, import_core43.list)({
+  access: { operation: { query: isSignedIn, create: import_access73.denyAll, update: import_access73.denyAll, delete: import_access73.denyAll }, filter: { query: payrollFilter } },
   ui: { listView: { initialColumns: ["instructor", "classBase", "perHeadBonus", "bonusAbove", "floor", "effectiveFrom"] } },
   fields: {
-    organization: (0, import_fields45.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
-    instructor: (0, import_fields45.relationship)({ ref: "Instructor", db: { extendPrismaSchema: requiredRelationshipDb("instructor") } }),
-    classBase: (0, import_fields45.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0 } }),
-    perHeadBonus: (0, import_fields45.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0 } }),
-    bonusAbove: (0, import_fields45.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0, max: 500 } }),
-    floor: (0, import_fields45.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0 } }),
-    privateAmount: (0, import_fields45.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0 } }),
-    duetAmount: (0, import_fields45.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0 } }),
-    trioAmount: (0, import_fields45.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0 } }),
-    hourlyAmount: (0, import_fields45.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0 } }),
-    currencyCode: (0, import_fields45.text)({ defaultValue: "USD" }),
-    effectiveFrom: (0, import_fields45.timestamp)({ validation: { isRequired: true } }),
+    organization: (0, import_fields46.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
+    instructor: (0, import_fields46.relationship)({ ref: "Instructor", db: { extendPrismaSchema: requiredRelationshipDb("instructor") } }),
+    classBase: (0, import_fields46.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0 } }),
+    perHeadBonus: (0, import_fields46.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0 } }),
+    bonusAbove: (0, import_fields46.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0, max: 500 } }),
+    floor: (0, import_fields46.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0 } }),
+    privateAmount: (0, import_fields46.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0 } }),
+    duetAmount: (0, import_fields46.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0 } }),
+    trioAmount: (0, import_fields46.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0 } }),
+    hourlyAmount: (0, import_fields46.integer)({ defaultValue: 0, validation: { isRequired: true, min: 0 } }),
+    currencyCode: (0, import_fields46.text)({ defaultValue: "USD" }),
+    effectiveFrom: (0, import_fields46.timestamp)({ validation: { isRequired: true } }),
     ...trackingFields
   }
 });
-var PayLine = (0, import_core42.list)({
+var PayLine = (0, import_core43.list)({
   db: { extendPrismaSchema: compoundUniqueDb("organizationId, lineKey") },
-  access: { operation: { query: isSignedIn, create: import_access71.denyAll, update: import_access71.denyAll, delete: import_access71.denyAll }, filter: { query: payrollFilter } },
+  access: { operation: { query: isSignedIn, create: import_access73.denyAll, update: import_access73.denyAll, delete: import_access73.denyAll }, filter: { query: payrollFilter } },
   ui: { listView: { initialColumns: ["instructor", "kind", "workDate", "headcount", "amount", "status"] } },
   fields: {
-    organization: (0, import_fields45.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
-    instructor: (0, import_fields45.relationship)({ ref: "Instructor", db: { extendPrismaSchema: requiredRelationshipDb("instructor") } }),
+    organization: (0, import_fields46.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
+    instructor: (0, import_fields46.relationship)({ ref: "Instructor", db: { extendPrismaSchema: requiredRelationshipDb("instructor") } }),
     /** `class:<id>`, `appointment:<id>` or `manual:<key>`; a voided class line is re-accrued under the same key. */
-    lineKey: (0, import_fields45.text)({ validation: { isRequired: true } }),
-    kind: (0, import_fields45.select)({ type: "string", options: ["class", "appointment", "hourly", "adjustment"].map((value) => ({ label: value, value })), validation: { isRequired: true } }),
-    classInstance: (0, import_fields45.relationship)({ ref: "ClassInstance" }),
-    appointment: (0, import_fields45.relationship)({ ref: "Appointment" }),
-    workDate: (0, import_fields45.timestamp)({ validation: { isRequired: true } }),
-    headcount: (0, import_fields45.integer)({ defaultValue: 0 }),
-    hours: (0, import_fields45.integer)({ defaultValue: 0, ui: { description: "Minutes, for hourly lines" } }),
-    amount: (0, import_fields45.integer)({ validation: { isRequired: true } }),
-    currencyCode: (0, import_fields45.text)({ defaultValue: "USD" }),
-    rule: (0, import_fields45.text)({ ui: { description: "How the amount was computed" } }),
-    note: (0, import_fields45.text)(),
-    status: (0, import_fields45.select)({ type: "string", options: ["accrued", "locked", "paid", "void"].map((value) => ({ label: value, value })), defaultValue: "accrued", validation: { isRequired: true } }),
-    run: (0, import_fields45.relationship)({ ref: "PayrollRun.lines" }),
-    payRate: (0, import_fields45.relationship)({ ref: "PayRate" }),
-    createdBy: (0, import_fields45.relationship)({ ref: "User" }),
+    lineKey: (0, import_fields46.text)({ validation: { isRequired: true } }),
+    kind: (0, import_fields46.select)({ type: "string", options: ["class", "appointment", "hourly", "adjustment"].map((value) => ({ label: value, value })), validation: { isRequired: true } }),
+    classInstance: (0, import_fields46.relationship)({ ref: "ClassInstance" }),
+    appointment: (0, import_fields46.relationship)({ ref: "Appointment" }),
+    workDate: (0, import_fields46.timestamp)({ validation: { isRequired: true } }),
+    headcount: (0, import_fields46.integer)({ defaultValue: 0 }),
+    hours: (0, import_fields46.integer)({ defaultValue: 0, ui: { description: "Minutes, for hourly lines" } }),
+    amount: (0, import_fields46.integer)({ validation: { isRequired: true } }),
+    currencyCode: (0, import_fields46.text)({ defaultValue: "USD" }),
+    rule: (0, import_fields46.text)({ ui: { description: "How the amount was computed" } }),
+    note: (0, import_fields46.text)(),
+    status: (0, import_fields46.select)({ type: "string", options: ["accrued", "locked", "paid", "void"].map((value) => ({ label: value, value })), defaultValue: "accrued", validation: { isRequired: true } }),
+    run: (0, import_fields46.relationship)({ ref: "PayrollRun.lines" }),
+    payRate: (0, import_fields46.relationship)({ ref: "PayRate" }),
+    createdBy: (0, import_fields46.relationship)({ ref: "User" }),
     ...trackingFields
   }
 });
-var PayrollRun = (0, import_core42.list)({
-  access: { operation: { query: isSignedIn, create: import_access71.denyAll, update: import_access71.denyAll, delete: import_access71.denyAll }, filter: { query: ({ session }) => tenantFilter({ session }, session?.data?.role?.canManagePayroll ? void 0 : { id: { equals: "__none__" } }) } },
+var PayrollRun = (0, import_core43.list)({
+  access: { operation: { query: isSignedIn, create: import_access73.denyAll, update: import_access73.denyAll, delete: import_access73.denyAll }, filter: { query: ({ session }) => tenantFilter({ session }, session?.data?.role?.canManagePayroll ? void 0 : { id: { equals: "__none__" } }) } },
   ui: { listView: { initialColumns: ["periodStart", "periodEnd", "status", "total"] } },
   fields: {
-    organization: (0, import_fields45.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
-    periodStart: (0, import_fields45.timestamp)({ validation: { isRequired: true } }),
-    periodEnd: (0, import_fields45.timestamp)({ validation: { isRequired: true } }),
-    status: (0, import_fields45.select)({ type: "string", options: ["draft", "locked", "paid"].map((value) => ({ label: value, value })), defaultValue: "draft", validation: { isRequired: true } }),
-    total: (0, import_fields45.integer)({ defaultValue: 0 }),
-    currencyCode: (0, import_fields45.text)({ defaultValue: "USD" }),
+    organization: (0, import_fields46.relationship)({ ref: "Organization", db: { extendPrismaSchema: requiredRelationshipDb("organization") } }),
+    periodStart: (0, import_fields46.timestamp)({ validation: { isRequired: true } }),
+    periodEnd: (0, import_fields46.timestamp)({ validation: { isRequired: true } }),
+    status: (0, import_fields46.select)({ type: "string", options: ["draft", "locked", "paid"].map((value) => ({ label: value, value })), defaultValue: "draft", validation: { isRequired: true } }),
+    total: (0, import_fields46.integer)({ defaultValue: 0 }),
+    currencyCode: (0, import_fields46.text)({ defaultValue: "USD" }),
     /** [{ instructorId, name, amount, method, reference, paidAt }] */
-    payouts: (0, import_fields45.json)({ defaultValue: [] }),
-    lines: (0, import_fields45.relationship)({ ref: "PayLine.run", many: true }),
-    lockedAt: (0, import_fields45.timestamp)(),
-    lockedBy: (0, import_fields45.relationship)({ ref: "User" }),
-    paidAt: (0, import_fields45.timestamp)(),
+    payouts: (0, import_fields46.json)({ defaultValue: [] }),
+    lines: (0, import_fields46.relationship)({ ref: "PayLine.run", many: true }),
+    lockedAt: (0, import_fields46.timestamp)(),
+    lockedBy: (0, import_fields46.relationship)({ ref: "User" }),
+    paidAt: (0, import_fields46.timestamp)(),
     ...trackingFields
   }
 });
@@ -10505,6 +10562,8 @@ var models = {
   PayRate,
   PayLine,
   PayrollRun,
+  SessionType,
+  AppointmentAttendee,
   RetailItem,
   RetailSale,
   RetailReturn,
@@ -11380,18 +11439,18 @@ async function getRosterSessions(_root, args, context) {
   const from = localDayBound(args.from, timeZone, false) || new Date(now.getTime() - 24 * 60 * 60 * 1e3);
   const to = localDayBound(args.to, timeZone, true);
   if (to && to <= from) throw new Error("The end date must be on or after the start date");
-  const text44 = (path) => path({ contains: q, mode: "insensitive" });
+  const text45 = (path) => path({ contains: q, mode: "insensitive" });
   const base = [
     { organization: { id: { equals: actor2.organizationId } } },
     { date: { gte: from.toISOString() } },
     ...to ? [{ date: { lt: to.toISOString() } }] : [],
     ...actor2.instructorOnly ? [assignmentFilter(actor2.userId)] : [],
     ...q ? [{ OR: [
-      text44((match) => ({ classSchedule: { name: match } })),
-      text44((match) => ({ instructor: { user: { name: match } } })),
-      text44((match) => ({ AND: [{ instructor: null }, { classSchedule: { instructor: { user: { name: match } } } }] })),
-      text44((match) => ({ location: { name: match } })),
-      text44((match) => ({ AND: [{ location: null }, { classSchedule: { location: { name: match } } }] }))
+      text45((match) => ({ classSchedule: { name: match } })),
+      text45((match) => ({ instructor: { user: { name: match } } })),
+      text45((match) => ({ AND: [{ instructor: null }, { classSchedule: { instructor: { user: { name: match } } } }] })),
+      text45((match) => ({ location: { name: match } })),
+      text45((match) => ({ AND: [{ location: null }, { classSchedule: { location: { name: match } } }] }))
     ] }] : []
   ];
   const nowIso = now.toISOString();
@@ -13385,6 +13444,7 @@ async function unavailableReturnUnits(tx, organizationId, saleId, excludeAttempt
 
 // features/keystone/mutations/trainingPackages.ts
 init_operational_notices();
+init_credits();
 init_prisma_result();
 init_classCapacity();
 init_current_actor();
@@ -13566,7 +13626,8 @@ async function createSettledTrainingPackage(tx, input, recorder, now = /* @__PUR
     return { id: existing.id, reused: true };
   }
   const pack = throwOnKeystonePrismaError2(await tx.trainingPackage.create({ data: { organizationId: recorder.organizationId, memberId: member.id, locationId: location2.id, serviceName, durationMinutes, totalCredits, creditsRemaining: totalCredits, amount, currencyCode: "USD", purchaseReference, purchasedAt, expiresAt, recordedById: recorder.userId || null, status: "active", terms } }));
-  throwOnKeystonePrismaError2(await tx.trainingCreditEntry.create({ data: { organizationId: recorder.organizationId, trainingPackageId: pack.id, eventKey: `issued:${pack.id}`, kind: "issued", quantity: totalCredits, balanceAfter: totalCredits, actorId: recorder.userId || null, reason: purchaseReference } }));
+  await lockTransactionKey(tx, `member:${member.id}`);
+  await issueGrant(tx, { organizationId: recorder.organizationId, memberId: member.id, source: "pack", sourceKey: `private-purchase:${pack.id}`, kind: "private", quantity: totalCredits, validFrom: purchasedAt, expiresAt, actorId: recorder.userId || null, priceSnapshot: { ...terms, legacyPackageId: pack.id }, note: serviceName });
   throwOnKeystonePrismaError2(await enqueueOperationalNotice(tx, { organizationId: recorder.organizationId, memberId: member.id, key: `training-package:${pack.id}`, kind: "training", message: `${totalCredits} ${serviceName} credits were recorded from your settled purchase. Review the service, expiry and cancellation terms in Account \u2192 Privates.` }));
   return { id: pack.id, reused: false };
 }
@@ -13606,9 +13667,14 @@ async function recordTrainingPackageRefund(prisma, input, actor2) {
     if (otherRefund && otherRefund.id !== pack.id) throw new Error("External refund reference is already allocated to another package");
     const active = await tx.appointment.count({ where: { organizationId: actor2.organizationId, trainingPackageId: pack.id, status: { in: ["scheduled", "confirmed", "checked_in"] } } });
     if (active) throw new Error("Cancel or complete reserved appointments before refunding the package");
-    const amount = unusedPackageRefundAmount(pack);
+    await lockTransactionKey(tx, `member:${pack.memberId}`);
+    const grant = await tx.creditGrant.findFirst({ where: { organizationId: actor2.organizationId, sourceKey: `private-purchase:${pack.id}` } });
+    const amount = unusedPackageRefundAmount({ ...pack, creditsRemaining: grant?.remaining ?? 0 });
     if (amount < 1 || input.amount !== amount) throw new Error(`Record the exact unused-credit refund: ${amount} cents`);
-    throwOnKeystonePrismaError2(await tx.trainingCreditEntry.create({ data: { organizationId: actor2.organizationId, trainingPackageId: pack.id, eventKey: `refunded:${pack.id}`, kind: "refunded", quantity: -pack.creditsRemaining, balanceAfter: 0, actorId: actor2.userId, reason: reference } }));
+    if (grant) {
+      await tx.creditEntry.create({ data: { organizationId: actor2.organizationId, memberId: pack.memberId, grantId: grant.id, eventKey: `private-refund:${pack.id}`, kind: "refund", delta: -grant.remaining, balanceAfter: 0, actorId: actor2.userId, reason: reference } });
+      await tx.creditGrant.update({ where: { id: grant.id }, data: { remaining: 0, status: "refunded" } });
+    }
     throwOnKeystonePrismaError2(await tx.trainingPackage.update({ where: { id: pack.id }, data: { status: "refunded", refundAmount: amount, refundReference: reference, refundedAt: /* @__PURE__ */ new Date(), creditsRemaining: 0 } }));
     throwOnKeystonePrismaError2(await enqueueOperationalNotice(tx, { organizationId: actor2.organizationId, memberId: pack.memberId, key: `training-package-refund:${pack.id}`, kind: "training", message: `The studio recorded an external ${pack.currencyCode} ${(amount / 100).toFixed(2)} refund for unused ${pack.serviceName} credits. The remaining package credits are retired.` }));
     await recordIntentResult(tx, actor2.organizationId, input?.requestKey, { refundedPackageId: pack.id });
@@ -13617,10 +13683,9 @@ async function recordTrainingPackageRefund(prisma, input, actor2) {
 }
 async function debitTrainingPackage(tx, pack, appointmentId, actor2) {
   tx = guardKeystonePrismaResults(tx);
-  if (pack.creditsRemaining < 1) throw new Error("Package has no available credits");
-  const balanceAfter = pack.creditsRemaining - 1;
-  throwOnKeystonePrismaError2(await tx.trainingPackage.update({ where: { id: pack.id }, data: { creditsRemaining: balanceAfter } }));
-  throwOnKeystonePrismaError2(await tx.trainingCreditEntry.create({ data: { organizationId: actor2.organizationId, trainingPackageId: pack.id, appointmentId, eventKey: `reserved:${appointmentId}`, kind: "reserved", quantity: -1, balanceAfter, actorId: actor2.userId } }));
+  const appointment = await tx.appointment.findUnique({ where: { id: appointmentId } });
+  await spendCredit(tx, { organizationId: actor2.organizationId, memberId: pack.memberId, kind: "private", at: new Date(appointment.endTime), appointmentId, eventKey: `appointment:${appointmentId}:${pack.memberId}:debit`, locationId: pack.locationId });
+  if (pack.creditsRemaining > 0) await tx.trainingPackage.update({ where: { id: pack.id }, data: { creditsRemaining: { decrement: 1 } } });
 }
 async function restoreTrainingPackage(tx, appointment, actor2) {
   tx = guardKeystonePrismaResults(tx);
@@ -13628,14 +13693,8 @@ async function restoreTrainingPackage(tx, appointment, actor2) {
   await lockTransactionKey(tx, `training-package:${appointment.trainingPackageId}`);
   const pack = await tx.trainingPackage.findUnique({ where: { id: appointment.trainingPackageId } });
   assertTrainingTenant(pack, actor2, "Private session pack");
-  const debit = await tx.trainingCreditEntry.findFirst({ where: { organizationId: actor2.organizationId, eventKey: `reserved:${appointment.id}`, trainingPackageId: pack.id } });
-  if (!debit) throw new Error("Appointment credit provenance is missing; operator review required");
-  const balanceAfter = pack.creditsRemaining + 1;
-  if (pack.status !== "active" || balanceAfter > pack.totalCredits) throw new Error("Package balance cannot be restored automatically");
-  const restoration = await tx.trainingCreditEntry.create({ data: { organizationId: actor2.organizationId, trainingPackageId: pack.id, appointmentId: appointment.id, eventKey: `restored:${appointment.id}`, kind: "restored", quantity: 1, balanceAfter, actorId: actor2.userId } });
-  if (restoration instanceof Error) throw restoration;
-  const updatedPackage = await tx.trainingPackage.update({ where: { id: pack.id }, data: { creditsRemaining: balanceAfter } });
-  if (updatedPackage instanceof Error) throw updatedPackage;
+  const restored = await restoreCredit(tx, actor2.organizationId, `appointment:${appointment.id}:${pack.memberId}:debit`, `appointment:${appointment.id}:${pack.memberId}:restore`);
+  if (restored && pack.creditsRemaining < pack.totalCredits) await tx.trainingPackage.update({ where: { id: pack.id }, data: { creditsRemaining: { increment: 1 } } });
 }
 
 // features/keystone/mutations/counterPayments.ts
@@ -14032,6 +14091,10 @@ async function startTrainingCardRefund(context, actor2, data) {
     if (pack.status !== "active") throw new Error("This package is already refunded");
     const active = await tx.appointment.count({ where: { organizationId: actor2.organizationId, trainingPackageId: pack.id, status: { in: ["scheduled", "confirmed", "checked_in"] } } });
     if (active) throw new Error("Cancel or complete reserved appointments before refunding the package");
+    await lockTransactionKey(tx, `member:${pack.memberId}`);
+    const grant = await tx.creditGrant.findFirst({ where: { organizationId: actor2.organizationId, sourceKey: `private-purchase:${pack.id}` } });
+    if (!grant || grant.status !== "active") throw new Error("Private credit grant is unavailable");
+    pack.creditsRemaining = grant.remaining;
     const amount = unusedPackageRefundAmount(pack);
     if (amount < 1) throw new Error("This package has no unused paid credits to refund");
     const failures = await tx.counterPaymentAttempt.count({ where: { organizationId: actor2.organizationId, purpose: "training_refund", quote: { path: ["packageId"], equals: pack.id } } });
@@ -14052,7 +14115,8 @@ async function startTrainingCardRefund(context, actor2, data) {
       recordedById: actor2.userId
     } });
     await tx.trainingPackage.update({ where: { id: pack.id }, data: { creditsRemaining: 0 } });
-    await tx.trainingCreditEntry.create({ data: { organizationId: actor2.organizationId, trainingPackageId: pack.id, eventKey: `refund-reserved:${created.id}`, kind: "refund_reserved", quantity: -pack.creditsRemaining, balanceAfter: 0, actorId: actor2.userId, reason } });
+    await tx.creditEntry.create({ data: { organizationId: actor2.organizationId, memberId: pack.memberId, grantId: grant.id, eventKey: `refund-reserved:${created.id}`, kind: "refund", delta: -grant.remaining, balanceAfter: 0, actorId: actor2.userId, reason } });
+    await tx.creditGrant.update({ where: { id: grant.id }, data: { remaining: 0, status: "revoked" } });
     return tx.counterPaymentAttempt.update({ where: { id: created.id }, data: { providerKey: `counter-refund:${actor2.organizationId}:${created.id}` } });
   });
   return executeCounterRefund(context, attempt);
@@ -14158,6 +14222,7 @@ async function applyCounterRefundOutcome(context, attemptId, refund) {
       } else if (attempt.purpose === "training_refund") {
         const pack = await tx.trainingPackage.findUnique({ where: { id: attempt.quote.packageId } });
         await tx.trainingPackage.update({ where: { id: pack.id }, data: { status: "refunded", refundAmount: attempt.amount, refundReference: refund.id, refundedAt: now, creditsRemaining: 0 } });
+        await tx.creditGrant.updateMany({ where: { organizationId, sourceKey: `private-purchase:${pack.id}`, status: "revoked" }, data: { status: "refunded" } });
         await enqueueOperationalNotice(tx, {
           organizationId,
           memberId: pack.memberId,
@@ -14193,7 +14258,11 @@ async function applyCounterRefundOutcome(context, attemptId, refund) {
         if (pack.status === "active" && pack.creditsRemaining === 0) {
           const restored = Number(attempt.quote.credits || 0);
           await tx.trainingPackage.update({ where: { id: pack.id }, data: { creditsRemaining: restored } });
-          await tx.trainingCreditEntry.create({ data: { organizationId, trainingPackageId: pack.id, eventKey: `refund-released:${attempt.id}`, kind: "refund_released", quantity: restored, balanceAfter: restored, actorId: attempt.recordedById || null, reason: `Card refund ${refund.status}` } });
+          await lockTransactionKey(tx, `member:${pack.memberId}`);
+          const grant = await tx.creditGrant.findFirst({ where: { organizationId, sourceKey: `private-purchase:${pack.id}` } });
+          if (!grant) throw new Error("Private credit grant is missing");
+          await tx.creditGrant.update({ where: { id: grant.id }, data: { remaining: restored, status: "active" } });
+          await tx.creditEntry.create({ data: { organizationId, memberId: pack.memberId, grantId: grant.id, eventKey: `refund-released:${attempt.id}`, kind: "adjust", delta: restored, balanceAfter: restored, actorId: attempt.recordedById || null, reason: `Card refund ${refund.status}` } });
         }
       }
       const updated2 = await tx.counterPaymentAttempt.update({ where: { id: attempt.id }, data: { status: "refund_failed", providerRefundId: refund.id, resolvedAt: now, lastError: `The provider reported the refund as ${refund.status}` } });
@@ -15127,6 +15196,738 @@ var packTypeDefs = `
   }
 `;
 
+// features/keystone/mutations/appointmentCheckout.ts
+init_internal_origin();
+
+// features/keystone/mutations/appointment.ts
+init_trainerQualifications();
+init_operational_policy();
+init_operational_notices();
+init_prisma_result();
+
+// features/keystone/lib/business-time-zone.ts
+init_timezone();
+async function businessTimeZone(prisma, organizationId) {
+  const [settings, organization3] = await Promise.all([
+    prisma.studioSettings.findFirst({ where: { organizationId }, orderBy: [{ createdAt: "asc" }], select: { timezone: true } }),
+    prisma.organization.findUnique({ where: { id: organizationId }, select: { timezone: true } })
+  ]);
+  return resolveStudioTimeZone(settings?.timezone, organization3?.timezone);
+}
+
+// features/keystone/mutations/appointment.ts
+init_tenantPolicy();
+init_classCapacity();
+init_current_actor();
+
+// features/keystone/mutations/appointmentPolicy.ts
+var ACTIVE_APPOINTMENT_STATUSES = ["requested", "pending_payment", "scheduled", "confirmed", "checked_in"];
+var APPOINTMENT_STATUSES = [
+  ...ACTIVE_APPOINTMENT_STATUSES,
+  "completed",
+  "cancelled",
+  "late_cancelled",
+  "no_show"
+];
+var TRANSITIONS = {
+  requested: ["cancelled"],
+  pending_payment: ["cancelled"],
+  late_cancelled: [],
+  scheduled: ["confirmed", "checked_in", "completed", "cancelled", "no_show"],
+  confirmed: ["checked_in", "completed", "cancelled", "no_show"],
+  // A started appointment can't be cancelled (its credit is closed); it ends completed.
+  checked_in: ["completed"],
+  completed: [],
+  cancelled: [],
+  no_show: []
+};
+function allowedAppointmentTransitions(status, actor2) {
+  const next = TRANSITIONS[status] ?? [];
+  if (actor2.canManage || actor2.isOwnCoach) return [...next];
+  return actor2.isOwnMember && next.includes("cancelled") ? ["cancelled"] : [];
+}
+function normalizeAppointmentWindow(start, durationMinutes) {
+  if (!(start instanceof Date) || !Number.isFinite(start.getTime())) {
+    throw new Error("Appointment start time is invalid");
+  }
+  if (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 480) {
+    throw new Error("Appointment duration must be an integer between 15 and 480 minutes");
+  }
+  return {
+    startTime: start,
+    endTime: new Date(start.getTime() + durationMinutes * 6e4),
+    durationMinutes
+  };
+}
+function assertAppointmentTransition(from, to) {
+  if (!APPOINTMENT_STATUSES.includes(from)) {
+    throw new Error(`Unknown appointment status: ${from}`);
+  }
+  if (!APPOINTMENT_STATUSES.includes(to)) {
+    throw new Error(`Unknown appointment status: ${to}`);
+  }
+  if (from === to) return;
+  if (!TRANSITIONS[from].includes(to)) {
+    throw new Error(`Appointment transition ${from} -> ${to} is not allowed`);
+  }
+}
+function buildActiveAppointmentOverlapWhere(startTime, endTime) {
+  return {
+    startTime: { lt: endTime },
+    endTime: { gt: startTime },
+    status: { in: [...ACTIVE_APPOINTMENT_STATUSES] }
+  };
+}
+
+// features/keystone/mutations/appointmentSessions.ts
+init_classCapacity();
+init_credits();
+init_operational_policy();
+init_trainerQualifications();
+init_spots();
+init_prisma_result();
+var ACTIVE = ["pending_payment", "requested", "scheduled", "confirmed", "checked_in"];
+async function refreshAppointmentActor(tx, actor2) {
+  const user = await tx.user.findFirst({ where: { id: actor2.userId, organizationId: actor2.organizationId }, include: { role: true } });
+  if (!user || user.role && user.role.organizationId !== actor2.organizationId) throw new Error("Account or role no longer belongs to this studio");
+  const role = user.role;
+  return { ...actor2, canManageAppointments: Boolean(role?.canManageAllRecords || role?.canManageAppointments), canManagePrograms: Boolean(role?.canManageAllRecords || role?.canManagePrograms), canManagePeople: Boolean(role?.canManageAllRecords || role?.canManagePeople), isInstructor: Boolean(role?.isInstructor) };
+}
+async function createSessionAppointment(prisma, input, actor2, now = /* @__PURE__ */ new Date()) {
+  const key = String(input.idempotencyKey || "").trim();
+  if (!key || key.length > 200) throw new Error("An idempotency key is required");
+  const startTime = new Date(input.startTime);
+  const partnerEmails = [...new Set((input.partnerEmails || []).map((e) => String(e).trim().toLowerCase()))].sort();
+  if (partnerEmails.length > 2) throw new Error("At most two partners are allowed");
+  const request = { sessionTypeId: input.sessionTypeId, memberId: input.memberId, instructorId: input.instructorId, spotId: input.spotId, startTime, partnerEmails };
+  return guardKeystonePrismaResults(prisma).$transaction(async (tx) => {
+    await lockParticipationPolicy(tx, actor2.organizationId);
+    await lockTransactionKey(tx, `studio-scheduling:${actor2.organizationId}`);
+    await lockTransactionKey(tx, `appointment-idempotency:${actor2.organizationId}:${key}`);
+    actor2 = await refreshAppointmentActor(tx, actor2);
+    const member = await tx.member.findUnique({ where: { id: input.memberId }, include: { user: { select: { id: true } } } });
+    assertTrainingMember(member, actor2);
+    const replay2 = await tx.appointment.findFirst({ where: { organizationId: actor2.organizationId, idempotencyKey: key } });
+    if (replay2) {
+      assertAppointmentReplayMatches(replay2, request);
+      return { appointment: replay2, reused: true };
+    }
+    const [type, instructor, spot] = await Promise.all([
+      tx.sessionType.findUnique({ where: { id: input.sessionTypeId } }),
+      tx.instructor.findUnique({ where: { id: input.instructorId } }),
+      tx.spot.findUnique({ where: { id: input.spotId }, include: { room: true } })
+    ]);
+    assertTrainingTenant(type, actor2, "Session type");
+    assertTrainingTenant(instructor, actor2, "Instructor");
+    assertTrainingTenant(spot, actor2, "Machine");
+    if (!type.isActive || !instructor.isActive || !spot.room?.isActive || type.apparatus !== spot.apparatus || !spotInService(spot, startTime)) throw new Error("Session type, instructor or machine is unavailable");
+    const location2 = await tx.location.findFirst({ where: { id: spot.room.locationId, organizationId: actor2.organizationId, isActive: true } });
+    if (!location2) throw new Error("Location is closed");
+    const window = normalizeAppointmentWindow(startTime, type.durationMinutes);
+    if (startTime <= now || startTime.getTime() > now.getTime() + 366 * 864e5) throw new Error("Appointment must start within the next year");
+    const amount = Number(type.prices?.[instructor.level || "standard"]);
+    if (!Number.isSafeInteger(amount) || amount < 0 || amount > 1e7) throw new Error("Session price is not configured for this instructor level");
+    const participants = [member];
+    for (const email of partnerEmails) {
+      const partner = await tx.member.findFirst({ where: { organizationId: actor2.organizationId, email: { equals: email, mode: "insensitive" }, status: "active" }, include: { user: { select: { id: true } } } });
+      if (!partner || participants.some((p2) => p2.id === partner.id)) throw new Error("Each partner must have their own active studio account");
+      participants.push(partner);
+    }
+    if (participants.length !== type.capacity) throw new Error(`This session requires ${type.capacity} attendees`);
+    for (const person of [...participants].sort((a, b) => a.id.localeCompare(b.id))) {
+      await lockTransactionKey(tx, `member:${person.id}`);
+      await assertParticipationAllowed(tx, actor2.organizationId, person.id, startTime, location2.id);
+      if (await tx.fee.count({ where: { organizationId: actor2.organizationId, memberId: person.id, status: "owed" } })) throw new Error("An attendee has a fee owed; settle it before booking");
+    }
+    assertInstructorQualifications(instructor, window.endTime);
+    if (Array.isArray(instructor.apparatus) && !instructor.apparatus.includes(type.apparatus)) throw new Error("Instructor does not teach this apparatus");
+    const availability = await tx.instructorAvailability.findMany({ where: { organizationId: actor2.organizationId, instructorId: instructor.id, locationId: location2.id }, take: 500 });
+    if (availability.length >= 500) throw new Error("Instructor availability requires operator review");
+    assertTrainerAvailable(availability, startTime, window.endTime, await businessTimeZone(tx, actor2.organizationId));
+    const resourceStartsAt = new Date(startTime.getTime() - (spot.room.setupBufferMinutes || 0) * 6e4);
+    const resourceEndsAt = new Date(window.endTime.getTime() + (spot.room.cleanupBufferMinutes || 0) * 6e4);
+    const overlaps = await tx.appointment.findMany({ where: { organizationId: actor2.organizationId, status: { in: ACTIVE }, startTime: { lt: resourceEndsAt }, endTime: { gt: resourceStartsAt } }, include: { attendees: { select: { memberId: true } } }, take: 1e3 });
+    if (overlaps.length >= 1e3) throw new Error("Appointment conflict window requires operator review");
+    const ids = participants.map((p2) => p2.id);
+    if (overlaps.some((a) => a.instructorId === instructor.id || a.spotId === spot.id || !a.spotId && a.resourceId === spot.roomId || ids.includes(a.memberId) || a.attendees.some((p2) => ids.includes(p2.memberId)))) throw new Error("Instructor, machine or attendee already has an overlapping appointment");
+    const buffered = await tx.appointment.count({ where: { organizationId: actor2.organizationId, status: { in: ACTIVE }, OR: [{ instructorId: instructor.id }, { spotId: spot.id }], resourceStartsAt: { lt: resourceEndsAt }, resourceEndsAt: { gt: resourceStartsAt } } });
+    if (buffered) throw new Error("Instructor or machine is held including setup/cleanup buffers");
+    const classes = await tx.classInstance.findMany({ where: { organizationId: actor2.organizationId, isCancelled: false, date: { gte: new Date(resourceStartsAt.getTime() - 864e5), lt: resourceEndsAt } }, include: { classSchedule: true }, take: 1e3 });
+    if (classes.length >= 1e3) throw new Error("Class conflict window requires operator review");
+    for (const c of classes) {
+      const minutes = (v) => {
+        const [h, m2] = v.split(":").map(Number);
+        return h * 60 + m2;
+      };
+      const end = c.endsAt ? new Date(c.endsAt) : new Date(new Date(c.date).getTime() + (minutes(c.classSchedule.endTime) - minutes(c.classSchedule.startTime)) * 6e4);
+      if (end <= resourceStartsAt) continue;
+      if ((c.instructorId || c.classSchedule.instructorId) === instructor.id || (c.resourceId || c.classSchedule.resourceId) === spot.roomId) throw new Error("Instructor or machine is allocated to a class");
+      if (await tx.classBooking.count({ where: { classInstanceId: c.id, memberId: { in: ids }, status: "confirmed" } })) throw new Error("An attendee has an overlapping class booking");
+    }
+    const settings = await tx.studioSettings.findFirst({ where: { organizationId: actor2.organizationId }, select: { currencyCode: true } });
+    const appointment = await tx.appointment.create({ data: { organizationId: actor2.organizationId, memberId: member.id, instructorId: instructor.id, locationId: location2.id, resourceId: spot.roomId, spotId: spot.id, sessionTypeId: type.id, ...window, resourceStartsAt, resourceEndsAt, status: amount === 0 ? "confirmed" : "pending_payment", serviceName: type.name, priceAmount: amount, currencyCode: settings?.currencyCode || "USD", idempotencyKey: key, requestHash: hashAppointmentRequest(request) } });
+    for (let i = 0; i < participants.length; i++) {
+      const share = type.splitPayment ? Math.floor(amount / type.capacity) + (i < amount % type.capacity ? 1 : 0) : i === 0 ? amount : 0;
+      await tx.appointmentAttendee.create({ data: { organizationId: actor2.organizationId, appointmentId: appointment.id, memberId: participants[i].id, amount: share, status: share === 0 ? "settled" : "pending" } });
+    }
+    return { appointment, reused: false };
+  });
+}
+async function settleSessionShare(prisma, input, actor2) {
+  if (!input.idempotencyKey || input.idempotencyKey.length > 200) throw new Error("A payment request key is required");
+  return guardKeystonePrismaResults(prisma).$transaction(async (tx) => {
+    await lockTransactionKey(tx, `studio-scheduling:${actor2.organizationId}`);
+    actor2 = await refreshAppointmentActor(tx, actor2);
+    const row = await tx.appointmentAttendee.findFirst({ where: { id: input.attendeeId, organizationId: actor2.organizationId }, include: { member: { include: { user: { select: { id: true } } } }, appointment: { include: { sessionType: true } } } });
+    if (!row) throw new Error("Appointment share not found");
+    assertTrainingMember(row.member, actor2);
+    await lockTransactionKey(tx, `member:${row.memberId}`);
+    const a = row.appointment;
+    if (!["pending_payment", "confirmed"].includes(a.status) || new Date(a.startTime) <= /* @__PURE__ */ new Date()) throw new Error("Appointment is no longer payable");
+    if (row.status === "settled") return { appointmentId: a.id, status: a.status, reused: true };
+    const openCard = await tx.paymentSession.findFirst({ where: { organizationId: actor2.organizationId, idempotencyKey: `appointment-share:${row.id}`, status: { in: ["processing", "requires_action"] } } });
+    if (openCard) throw new Error("A card checkout is open for this share; reconcile or expire it before paying another way");
+    let paymentId = null, creditGrantId = null;
+    if (input.method === "credit") {
+      const grant = await spendCredit(tx, { organizationId: actor2.organizationId, memberId: row.memberId, kind: a.sessionType.creditKind, at: new Date(a.endTime), appointmentId: a.id, locationId: a.locationId, eventKey: `appointment:${a.id}:${row.memberId}:debit` });
+      creditGrantId = grant.id;
+    } else {
+      if (!actor2.canManageAppointments || !["cash", "terminal", "bank_transfer"].includes(input.method)) throw new Error("Use your credits or ask the front desk to record a payment");
+      if (!String(input.reference || "").trim()) throw new Error("A payment reference is required");
+      const paymentIntentId = `appointment-desk:${actor2.organizationId}:${input.idempotencyKey}`;
+      if (await tx.payment.findFirst({ where: { organizationId: actor2.organizationId, stripePaymentIntentId: paymentIntentId } })) throw new Error("Payment key was already used for another share");
+      const payment = await tx.payment.create({ data: { organizationId: actor2.organizationId, memberId: row.memberId, amount: row.amount, currencyCode: a.currencyCode, purpose: "appointment", method: input.method, status: "succeeded", stripePaymentIntentId: paymentIntentId, recordedById: actor2.userId, metadata: { reference: input.reference, attendeeId: row.id, appointmentId: a.id } } });
+      paymentId = payment.id;
+    }
+    await tx.appointmentAttendee.update({ where: { id: row.id }, data: { status: "settled", paymentId, creditGrantId } });
+    const outstanding = await tx.appointmentAttendee.count({ where: { appointmentId: a.id, status: "pending" } });
+    if (!outstanding) await tx.appointment.update({ where: { id: a.id }, data: { status: "confirmed" } });
+    return { appointmentId: a.id, status: outstanding ? "pending_payment" : "confirmed", reused: false };
+  });
+}
+async function restoreSessionCredits(tx, appointment) {
+  const attendees = await tx.appointmentAttendee.findMany({ where: { appointmentId: appointment.id, organizationId: appointment.organizationId } });
+  for (const row of [...attendees].sort((a, b) => a.memberId.localeCompare(b.memberId))) {
+    await lockTransactionKey(tx, `member:${row.memberId}`);
+    await restoreCredit(tx, appointment.organizationId, `appointment:${appointment.id}:${row.memberId}:debit`, `appointment:${appointment.id}:${row.memberId}:restore`);
+  }
+}
+
+// features/keystone/mutations/appointment.ts
+init_credits();
+
+// features/keystone/mutations/payroll.ts
+init_currentRoleActor();
+init_prisma_result();
+init_classCapacity();
+init_fees2();
+var money = (cents2) => `$${(cents2 / 100).toFixed(2)}`;
+function classPay(rate, headcount) {
+  const extra = Math.max(headcount - rate.bonusAbove, 0);
+  const computed = rate.classBase + extra * rate.perHeadBonus;
+  const amount = Math.max(computed, rate.floor);
+  const rule = `${money(rate.classBase)} base + ${extra} \xD7 ${money(rate.perHeadBonus)} above ${rate.bonusAbove}${amount > computed ? `, raised to the ${money(rate.floor)} floor` : ""} = ${money(amount)}`;
+  return { amount, rule };
+}
+async function rateFor(tx, organizationId, instructorId, at) {
+  return tx.payRate.findFirst({ where: { organizationId, instructorId, effectiveFrom: { lte: at } }, orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }] });
+}
+async function writeClassPayLineInTx(txIn, input) {
+  const tx = guardKeystonePrismaResults(txIn);
+  const instance = await tx.classInstance.findFirst({ where: { id: input.classInstanceId, organizationId: input.organizationId }, include: { classSchedule: { select: { instructorId: true } } } });
+  const instructorId = instance?.instructorId ?? instance?.classSchedule?.instructorId;
+  if (!instance || !instructorId || instance.isCancelled) return null;
+  const rate = await rateFor(tx, input.organizationId, instructorId, instance.date);
+  if (!rate) return null;
+  const headcount = await tx.classBooking.count({ where: { classInstanceId: instance.id, organizationId: input.organizationId, status: "attended" } });
+  const { amount, rule } = classPay(rate, headcount);
+  const lineKey = `class:${instance.id}`;
+  const existing = await tx.payLine.findFirst({ where: { organizationId: input.organizationId, lineKey } });
+  if (existing && ["locked", "paid"].includes(existing.status)) return existing;
+  const data = { instructorId, kind: "class", classInstanceId: instance.id, workDate: instance.date, headcount, amount, currencyCode: rate.currencyCode || "USD", rule, status: "accrued", payRateId: rate.id, createdById: input.actorId };
+  return existing ? tx.payLine.update({ where: { id: existing.id }, data }) : tx.payLine.create({ data: { ...data, organizationId: input.organizationId, lineKey } });
+}
+async function voidClassPayLineInTx(txIn, input) {
+  const tx = guardKeystonePrismaResults(txIn);
+  const line = await tx.payLine.findFirst({ where: { organizationId: input.organizationId, lineKey: `class:${input.classInstanceId}` } });
+  if (!line) return null;
+  if (["locked", "paid"].includes(line.status)) throw new Error("This pay line is in a locked payroll run");
+  return tx.payLine.update({ where: { id: line.id }, data: { status: "void" } });
+}
+registerClassPayLineHooks(writeClassPayLineInTx, voidClassPayLineInTx);
+async function writeAppointmentPayLineInTx(txIn, input) {
+  const tx = guardKeystonePrismaResults(txIn);
+  const appt = await tx.appointment.findFirst({ where: { id: input.appointmentId, organizationId: input.organizationId }, include: { sessionType: { select: { capacity: true, name: true } } } });
+  if (!appt) return null;
+  const rate = await rateFor(tx, input.organizationId, appt.instructorId, appt.startTime);
+  if (!rate) return null;
+  const size = appt.sessionType?.capacity ?? 1;
+  const amount = size >= 3 ? rate.trioAmount : size === 2 ? rate.duetAmount : rate.privateAmount;
+  const label = size >= 3 ? "trio" : size === 2 ? "duet" : "private";
+  const lineKey = `appointment:${appt.id}`;
+  const existing = await tx.payLine.findFirst({ where: { organizationId: input.organizationId, lineKey } });
+  if (existing) return existing;
+  return tx.payLine.create({ data: { organizationId: input.organizationId, lineKey, instructorId: appt.instructorId, kind: "appointment", appointmentId: appt.id, workDate: appt.startTime, headcount: size, amount, currencyCode: rate.currencyCode || "USD", rule: `${money(amount)} per ${label} session`, status: "accrued", payRateId: rate.id, createdById: input.actorId } });
+}
+async function payrollActor(context) {
+  const actor2 = await currentRoleActor(context);
+  if (!actor2.canManagePayroll && !actor2.canManageAllRecords) throw new Error("Payroll permission required");
+  return actor2;
+}
+var cents = (value, label) => {
+  const n = Number(value ?? 0);
+  if (!Number.isInteger(n) || n < 0 || n > 1e7) throw new Error(`${label} must be whole cents from 0`);
+  return n;
+};
+async function savePayRate(_root, args, context) {
+  const actor2 = await payrollActor(context);
+  const prisma = guardKeystonePrismaResults(context.prisma);
+  const instructor = await prisma.instructor.findFirst({ where: { id: args.instructorId, organizationId: actor2.organizationId }, select: { id: true } });
+  if (!instructor) throw new Error("Instructor not found");
+  const d = args.data || {};
+  const effectiveFrom = d.effectiveFrom ? new Date(d.effectiveFrom) : /* @__PURE__ */ new Date();
+  if (!Number.isFinite(effectiveFrom.getTime())) throw new Error("Effective date is invalid");
+  const bonusAbove = Number(d.bonusAbove ?? 0);
+  if (!Number.isInteger(bonusAbove) || bonusAbove < 0 || bonusAbove > 500) throw new Error("Bonus threshold must be 0 to 500 clients");
+  return prisma.payRate.create({ data: {
+    organizationId: actor2.organizationId,
+    instructorId: instructor.id,
+    effectiveFrom,
+    bonusAbove,
+    classBase: cents(d.classBase, "Class base"),
+    perHeadBonus: cents(d.perHeadBonus, "Per-head bonus"),
+    floor: cents(d.floor, "Floor"),
+    privateAmount: cents(d.privateAmount, "Private"),
+    duetAmount: cents(d.duetAmount, "Duet"),
+    trioAmount: cents(d.trioAmount, "Trio"),
+    hourlyAmount: cents(d.hourlyAmount, "Hourly"),
+    currencyCode: String(d.currencyCode || "USD").toUpperCase()
+  } });
+}
+async function addPayLine(_root, args, context) {
+  const actor2 = await payrollActor(context);
+  const prisma = guardKeystonePrismaResults(context.prisma);
+  const instructor = await prisma.instructor.findFirst({ where: { id: args.instructorId, organizationId: actor2.organizationId }, select: { id: true } });
+  if (!instructor) throw new Error("Instructor not found");
+  const note = String(args.note || "").trim();
+  if (note.length < 3) throw new Error("A note is required");
+  const workDate = new Date(args.workDate);
+  if (!Number.isFinite(workDate.getTime())) throw new Error("Work date is invalid");
+  const lineKey = `manual:${String(args.idempotencyKey || "").slice(0, 200)}`;
+  if (lineKey.length < 15) throw new Error("A request key is required");
+  const existing = await prisma.payLine.findFirst({ where: { organizationId: actor2.organizationId, lineKey } });
+  if (existing) return existing;
+  if (args.kind === "hourly") {
+    const minutes = Number(args.minutes);
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 24 * 60) throw new Error("Minutes must be 1 to 1440");
+    const rate = await rateFor(prisma, actor2.organizationId, instructor.id, workDate);
+    if (!rate?.hourlyAmount) throw new Error("This instructor has no hourly rate");
+    const amount2 = Math.round(rate.hourlyAmount * minutes / 60);
+    return prisma.payLine.create({ data: { organizationId: actor2.organizationId, lineKey, instructorId: instructor.id, kind: "hourly", workDate, hours: minutes, amount: amount2, currencyCode: rate.currencyCode, rule: `${minutes} min \xD7 ${money(rate.hourlyAmount)}/h = ${money(amount2)}`, note, status: "accrued", payRateId: rate.id, createdById: actor2.userId } });
+  }
+  if (args.kind !== "adjustment") throw new Error("A manual line is hourly or an adjustment");
+  const amount = Number(args.amount);
+  if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 1e7) throw new Error("Adjustment must be non-zero whole cents");
+  return prisma.payLine.create({ data: { organizationId: actor2.organizationId, lineKey, instructorId: instructor.id, kind: "adjustment", workDate, amount, rule: `Adjustment ${money(amount)}`, note, status: "accrued", createdById: actor2.userId } });
+}
+async function openPayrollRun(_root, args, context) {
+  const actor2 = await payrollActor(context);
+  const prisma = guardKeystonePrismaResults(context.prisma);
+  const from = new Date(args.from), to = new Date(args.to);
+  if (!Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime()) || to <= from) throw new Error("The period is invalid");
+  const lines = await prisma.payLine.findMany({ where: { organizationId: actor2.organizationId, status: "accrued", runId: null, workDate: { gte: from, lt: to } }, select: { id: true, amount: true }, take: 1e4 });
+  return prisma.$transaction(async (tx) => {
+    const run = await tx.payrollRun.create({ data: { organizationId: actor2.organizationId, periodStart: from, periodEnd: to, status: "draft", total: lines.reduce((sum, l) => sum + l.amount, 0) } });
+    if (lines.length) await tx.payLine.updateMany({ where: { id: { in: lines.map((l) => l.id) }, status: "accrued", runId: null }, data: { runId: run.id } });
+    return { ...run, lines: lines.length };
+  });
+}
+async function lockPayrollRun(_root, { runId }, context) {
+  const actor2 = await payrollActor(context);
+  return withKeystonePrismaTransaction(context.prisma, async (tx) => {
+    await lockTransactionKey(tx, `payroll-run:${runId}`);
+    const run = await tx.payrollRun.findFirst({ where: { id: runId, organizationId: actor2.organizationId } });
+    if (!run) throw new Error("Payroll run not found");
+    if (run.status !== "draft") return run;
+    const lines = await tx.payLine.findMany({ where: { runId: run.id, status: "accrued" }, select: { id: true, amount: true } });
+    await tx.payLine.updateMany({ where: { runId: run.id, status: "accrued" }, data: { status: "locked" } });
+    await tx.payLine.updateMany({ where: { runId: run.id, status: "void" }, data: { runId: null } });
+    return tx.payrollRun.update({ where: { id: run.id }, data: { status: "locked", lockedAt: /* @__PURE__ */ new Date(), lockedById: actor2.userId, total: lines.reduce((s, l) => s + l.amount, 0) } });
+  });
+}
+async function markPayrollPaid(_root, args, context) {
+  const actor2 = await payrollActor(context);
+  return withKeystonePrismaTransaction(context.prisma, async (tx) => {
+    await lockTransactionKey(tx, `payroll-run:${args.runId}`);
+    const run = await tx.payrollRun.findFirst({ where: { id: args.runId, organizationId: actor2.organizationId } });
+    if (!run) throw new Error("Payroll run not found");
+    if (run.status === "draft") throw new Error("Lock the run before recording payments");
+    const lines = await tx.payLine.findMany({ where: { runId: run.id, status: { in: ["locked", "paid"] } }, include: { instructor: { include: { user: { select: { name: true } } } } } });
+    const totals = /* @__PURE__ */ new Map();
+    for (const l of lines) totals.set(l.instructorId, { name: l.instructor?.user?.name ?? "", amount: (totals.get(l.instructorId)?.amount ?? 0) + l.amount });
+    const previous = Array.isArray(run.payouts) ? run.payouts : [];
+    const payouts = [...previous];
+    for (const p2 of args.payouts || []) {
+      if (!totals.has(p2.instructorId)) throw new Error("An instructor in the payouts has no lines in this run");
+      if (!["bank_transfer", "cash", "check", "payroll_provider", "other"].includes(p2.method)) throw new Error("Method is bank_transfer, cash, check, payroll_provider or other");
+      const entry = { instructorId: p2.instructorId, name: totals.get(p2.instructorId).name, amount: totals.get(p2.instructorId).amount, method: p2.method, reference: String(p2.reference || "").slice(0, 200), paidAt: p2.paidAt ? new Date(p2.paidAt).toISOString() : (/* @__PURE__ */ new Date()).toISOString(), recordedBy: actor2.userId };
+      const i = payouts.findIndex((x) => x.instructorId === p2.instructorId);
+      if (i >= 0) payouts[i] = entry;
+      else payouts.push(entry);
+      await tx.payLine.updateMany({ where: { runId: run.id, instructorId: p2.instructorId, status: "locked" }, data: { status: "paid" } });
+    }
+    const allPaid = [...totals.keys()].every((id) => payouts.some((p2) => p2.instructorId === id));
+    return tx.payrollRun.update({ where: { id: run.id }, data: { payouts, status: allPaid ? "paid" : "locked", paidAt: allPaid ? /* @__PURE__ */ new Date() : null } });
+  });
+}
+var csvCell = (value) => {
+  const text45 = String(value ?? "");
+  const safe = /^[=+\-@\t\r]/.test(text45) ? `'${text45}` : text45;
+  return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+};
+async function exportPayrollRun(_root, { runId }, context) {
+  const actor2 = await payrollActor(context);
+  const prisma = guardKeystonePrismaResults(context.prisma);
+  const run = await prisma.payrollRun.findFirst({ where: { id: runId, organizationId: actor2.organizationId } });
+  if (!run) throw new Error("Payroll run not found");
+  const lines = await prisma.payLine.findMany({ where: { runId: run.id, status: { not: "void" } }, include: { instructor: { include: { user: { select: { name: true, email: true } } } }, classInstance: { include: { classSchedule: { select: { name: true } } } } }, orderBy: [{ instructorId: "asc" }, { workDate: "asc" }], take: 1e4 });
+  const header2 = ["Instructor", "Email", "Date", "Kind", "Class or session", "Headcount", "Minutes", "Amount", "Currency", "Rule", "Note", "Status"];
+  const rows = lines.map((l) => [l.instructor?.user?.name, l.instructor?.user?.email, new Date(l.workDate).toISOString().slice(0, 10), l.kind, l.classInstance?.classSchedule?.name ?? (l.appointmentId ? "Appointment" : ""), l.headcount, l.hours, (l.amount / 100).toFixed(2), l.currencyCode, l.rule, l.note, l.status]);
+  const csv = [header2, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
+  return { filename: `payroll-${new Date(run.periodStart).toISOString().slice(0, 10)}-to-${new Date(run.periodEnd).toISOString().slice(0, 10)}.csv`, csv, lines: lines.length, total: lines.reduce((s, l) => s + l.amount, 0) };
+}
+async function payrollWorkspace(_root, _args, context) {
+  const actor2 = await currentRoleActor(context);
+  const prisma = guardKeystonePrismaResults(context.prisma);
+  const staff = actor2.canManagePayroll || actor2.canManageAllRecords;
+  const own = staff ? null : await prisma.instructor.findFirst({ where: { organizationId: actor2.organizationId, userId: actor2.userId }, select: { id: true } });
+  if (!staff && !own) throw new Error("Payroll permission required");
+  const scope = own ? { instructorId: own.id } : {};
+  const [instructors, rates, lines, runs] = await Promise.all([
+    prisma.instructor.findMany({ where: { organizationId: actor2.organizationId, ...own ? { id: own.id } : {} }, include: { user: { select: { name: true } } }, take: 500 }),
+    prisma.payRate.findMany({ where: { organizationId: actor2.organizationId, ...scope }, orderBy: [{ effectiveFrom: "desc" }], take: 1e3 }),
+    prisma.payLine.findMany({ where: { organizationId: actor2.organizationId, ...scope, status: { in: ["accrued", "locked"] } }, orderBy: [{ workDate: "desc" }], take: 500 }),
+    staff ? prisma.payrollRun.findMany({ where: { organizationId: actor2.organizationId }, orderBy: [{ periodStart: "desc" }], take: 50 }) : Promise.resolve([])
+  ]);
+  return { canManage: Boolean(staff), instructors: instructors.map((i) => ({ id: i.id, name: i.user?.name ?? "", currentRate: rates.find((r) => r.instructorId === i.id) ?? null })), lines, runs };
+}
+var payrollTypeDefs = `
+  extend type Query {
+    payrollWorkspace: JSON!
+    exportPayrollRun(runId: ID!): JSON!
+  }
+  extend type Mutation {
+    savePayRate(instructorId: ID!, data: JSON!): JSON!
+    addPayLine(instructorId: ID!, kind: String!, workDate: String!, minutes: Int, amount: Int, note: String!, idempotencyKey: String!): JSON!
+    openPayrollRun(from: String!, to: String!): JSON!
+    lockPayrollRun(runId: ID!): JSON!
+    markPayrollPaid(runId: ID!, payouts: JSON!): JSON!
+  }
+`;
+
+// features/keystone/mutations/appointment.ts
+function throwOnKeystonePrismaError3(result) {
+  if (result instanceof Error) throw result;
+  return result;
+}
+function trainingActorFromContext(context) {
+  const session = context.session;
+  const organizationId = getTenantId(session);
+  if (!session?.itemId || !organizationId) throw new Error("Authenticated organization session required");
+  const role = session.data?.role;
+  return { userId: session.itemId, organizationId, canManageAppointments: Boolean(role?.canManageAllRecords || role?.canManageAppointments), canManagePrograms: Boolean(role?.canManageAllRecords || role?.canManagePrograms), canManagePeople: Boolean(role?.canManageAllRecords || role?.canManagePeople), isInstructor: Boolean(role?.isInstructor) };
+}
+async function createAtomicAppointment(prisma, input, now = /* @__PURE__ */ new Date()) {
+  prisma = guardKeystonePrismaResults(prisma);
+  const actor2 = input.actor;
+  assertTrainingActor(actor2);
+  const key = trainingText(input.idempotencyKey, "Idempotency key", 200);
+  const memberNotes = trainingText(input.memberNotes ?? "", "Notes", 2e3, false);
+  const startTime = new Date(input.startTime);
+  if (!Number.isFinite(startTime.getTime())) throw new Error("Appointment start time is invalid");
+  const request = { memberId: input.memberId, instructorId: input.instructorId, locationId: input.locationId, resourceId: input.resourceId || null, trainingPackageId: input.trainingPackageId, startTime, memberNotes };
+  return prisma.$transaction(async (tx) => {
+    await lockParticipationPolicy(tx, actor2.organizationId);
+    await lockTransactionKey(tx, `studio-scheduling:${actor2.organizationId}`);
+    await lockTransactionKey(tx, `appointment-idempotency:${actor2.organizationId}:${key}`);
+    await lockTransactionKey(tx, `member:${input.memberId}`);
+    await lockTransactionKey(tx, `member-appointment:${input.memberId}`);
+    await lockTransactionKey(tx, `training-package:${input.trainingPackageId}`);
+    const member = await tx.member.findUnique({ where: { id: input.memberId }, include: { user: { select: { id: true } } } });
+    assertTrainingMember(member, actor2);
+    const existing = await tx.appointment.findFirst({ where: { organizationId: actor2.organizationId, idempotencyKey: key } });
+    if (existing) {
+      assertAppointmentReplayMatches(existing, request);
+      return { appointment: appointmentProjection(existing), reused: true };
+    }
+    if (startTime <= now || startTime.getTime() > now.getTime() + 366 * 864e5) throw new Error("Appointment must start within the next year");
+    const [instructor, location2, resource, pack, timeZone] = await Promise.all([
+      tx.instructor.findUnique({ where: { id: input.instructorId } }),
+      tx.location.findUnique({ where: { id: input.locationId } }),
+      input.resourceId ? tx.room.findUnique({ where: { id: input.resourceId } }) : null,
+      tx.trainingPackage.findUnique({ where: { id: input.trainingPackageId } }),
+      businessTimeZone(tx, actor2.organizationId)
+    ]);
+    assertTrainingTenant(instructor, actor2, "Instructor");
+    assertTrainingTenant(location2, actor2, "Location");
+    if (input.resourceId) assertTrainingTenant(resource, actor2, "Resource");
+    if (!instructor.isActive || !location2.isActive || resource && (!resource.isActive || resource.locationId !== location2.id)) throw new Error("Instructor, location or resource is unavailable");
+    assertTrainingTenant(pack, actor2, "Private session pack");
+    const window = normalizeAppointmentWindow(startTime, pack.durationMinutes);
+    assertPackageUsable(pack, actor2, member.id, location2.id, window.endTime);
+    assertInstructorQualifications(instructor, window.endTime);
+    await assertParticipationAllowed(tx, actor2.organizationId, member.id, window.startTime, location2.id);
+    const rows = await tx.instructorAvailability.findMany({ where: { organizationId: actor2.organizationId, instructorId: instructor.id, locationId: location2.id }, take: 500 });
+    if (rows.length >= 500) throw new Error("Instructor availability requires operator review");
+    assertTrainerAvailable(rows, window.startTime, window.endTime, timeZone);
+    const overlap = buildActiveAppointmentOverlapWhere(window.startTime, window.endTime);
+    const conflict = await tx.appointment.findFirst({ where: { organizationId: actor2.organizationId, OR: [{ instructorId: instructor.id }, { memberId: member.id }], ...overlap }, select: { id: true } });
+    if (conflict) throw new Error("Instructor or member already has an overlapping appointment");
+    const resourceSetupBufferMs = (resource?.setupBufferMinutes || 0) * 6e4;
+    const resourceCleanupBufferMs = (resource?.cleanupBufferMinutes || 0) * 6e4;
+    const resourceStartsAt = new Date(window.startTime.getTime() - resourceSetupBufferMs);
+    const resourceEndsAt = new Date(window.endTime.getTime() + resourceCleanupBufferMs);
+    if (resource) {
+      const count = await tx.appointment.count({ where: { organizationId: actor2.organizationId, resourceId: resource.id, status: { in: ["requested", "pending_payment", "scheduled", "confirmed", "checked_in"] }, OR: [{ resourceStartsAt: { lt: resourceEndsAt }, resourceEndsAt: { gt: resourceStartsAt } }, { resourceStartsAt: null, ...buildActiveAppointmentOverlapWhere(resourceStartsAt, resourceEndsAt) }] } });
+      if (count >= (resource.isExclusive ? 1 : resource.capacity)) throw new Error("Resource is at capacity, including setup/cleanup buffers");
+    }
+    const classes = await tx.classInstance.findMany({ where: { organizationId: actor2.organizationId, isCancelled: false, date: {
+      // HH:MM class schedules are bounded to under 24h; extend both sides by the
+      // shared room buffers so an inherited-room class cannot sit outside this scan.
+      gte: new Date(resourceStartsAt.getTime() - 864e5 - resourceCleanupBufferMs),
+      lt: new Date(resourceEndsAt.getTime() + resourceSetupBufferMs)
+    } }, include: { classSchedule: true, resource: true }, take: 1e3 });
+    if (classes.length >= 1e3) throw new Error("Class conflict window requires operator review");
+    for (const instance of classes) {
+      const schedule = instance.classSchedule;
+      const minutes = (value) => {
+        const [h, m2] = value.split(":").map(Number);
+        return h * 60 + m2;
+      };
+      const duration = schedule ? minutes(schedule.endTime) - minutes(schedule.startTime) : 480;
+      const end = instance.endsAt ? new Date(instance.endsAt) : new Date(new Date(instance.date).getTime() + duration * 6e4);
+      const effectiveInstructor2 = instance.instructorId || schedule?.instructorId;
+      if (effectiveInstructor2 === instructor.id && new Date(instance.date) < window.endTime && end > window.startTime) throw new Error("Instructor has an overlapping class");
+      const classResourceId = instance.endsAt ? instance.resourceId : instance.resourceId ?? schedule?.resourceId;
+      const classResourceStart = new Date(new Date(instance.date).getTime() - (instance.resource?.setupBufferMinutes || resource?.setupBufferMinutes || 0) * 6e4);
+      const classResourceEnd = new Date(end.getTime() + (instance.resource?.cleanupBufferMinutes || resource?.cleanupBufferMinutes || 0) * 6e4);
+      if (resource && classResourceId === resource.id && classResourceEnd > resourceStartsAt && classResourceStart < resourceEndsAt) throw new Error("Resource is allocated to a class, including buffers");
+    }
+    const classBookings = await tx.classBooking.findMany({ where: { organizationId: actor2.organizationId, memberId: member.id, status: "confirmed", classInstance: { isCancelled: false, date: { gte: new Date(window.startTime.getTime() - 864e5), lt: window.endTime } } }, include: { classInstance: { include: { classSchedule: true } } }, take: 1e3 });
+    if (classBookings.length >= 1e3) throw new Error("Member calendar requires operator review");
+    for (const booking of classBookings) {
+      const instance = booking.classInstance;
+      if (!instance) continue;
+      const minutes = (value) => {
+        const [h, m2] = value.split(":").map(Number);
+        return h * 60 + m2;
+      };
+      const duration = instance.classSchedule ? minutes(instance.classSchedule.endTime) - minutes(instance.classSchedule.startTime) : 480;
+      const end = instance.endsAt ? new Date(instance.endsAt) : new Date(new Date(instance.date).getTime() + duration * 6e4);
+      if (end > window.startTime) throw new Error("Member already has an overlapping class booking");
+    }
+    await lockActiveOrganization(tx, actor2.organizationId);
+    const appointment = await tx.appointment.create({ data: { organizationId: actor2.organizationId, memberId: member.id, instructorId: instructor.id, locationId: location2.id, resourceId: resource?.id || null, trainingPackageId: pack.id, ...window, resourceStartsAt, resourceEndsAt, status: "confirmed", serviceName: pack.serviceName, priceAmount: Math.floor(pack.amount / pack.totalCredits), currencyCode: pack.currencyCode, memberNotes, idempotencyKey: key, requestHash: hashAppointmentRequest(request) } });
+    await debitTrainingPackage(tx, pack, appointment.id, actor2);
+    throwOnKeystonePrismaError3(await enqueueOperationalNotice(tx, { organizationId: actor2.organizationId, memberId: member.id, key: `training-booked:${appointment.id}`, kind: "training", message: `${pack.serviceName} is confirmed for ${window.startTime.toISOString()}. One credit was reserved from your private session pack. Cancel before the start to restore that credit.` }));
+    return { appointment: appointmentProjection(appointment), reused: false };
+  });
+}
+async function transitionAtomicAppointment(prisma, input, now = /* @__PURE__ */ new Date()) {
+  prisma = guardKeystonePrismaResults(prisma);
+  const actor2 = input.actor;
+  assertTrainingActor(actor2);
+  return prisma.$transaction(async (tx) => {
+    await lockParticipationPolicy(tx, actor2.organizationId);
+    await lockTransactionKey(tx, `studio-scheduling:${actor2.organizationId}`);
+    await lockTransactionKey(tx, `appointment:${input.appointmentId}`);
+    const appointment = await tx.appointment.findUnique({ where: { id: input.appointmentId }, include: { member: { include: { user: { select: { id: true } } } }, instructor: { include: { user: { select: { id: true } } } } } });
+    assertTrainingTenant(appointment, actor2, "Appointment");
+    await lockTransactionKey(tx, `member:${appointment.memberId}`);
+    appointment.member = await tx.member.findUnique({ where: { id: appointment.memberId }, include: { user: { select: { id: true } } } });
+    Object.assign(actor2, await refreshAppointmentActor(tx, actor2));
+    const owner = appointment.member?.user?.id === actor2.userId;
+    const instructor = actor2.isInstructor && appointment.instructor?.isActive === true && appointment.instructor?.user?.id === actor2.userId;
+    if (!actor2.canManageAppointments && !instructor && !(owner && input.status === "cancelled")) throw new Error("Appointment transition is not permitted");
+    assertAppointmentTransition(appointment.status, input.status);
+    if (appointment.status === input.status) return { appointment: appointmentProjection(appointment), reused: true };
+    const data = { status: input.status };
+    if (input.status === "cancelled") {
+      if (new Date(appointment.startTime) <= now) throw new Error("Started appointments require an attendance outcome; cancellation credit restoration is closed");
+      data.cancelledAt = now;
+      data.cancellationReason = trainingText(input.reason ?? "", "Cancellation reason", 2e3, true);
+      const settings = await tx.studioSettings.findFirst({ where: { organizationId: actor2.organizationId }, select: { privateCancelWindowHours: true } });
+      const late = !actor2.canManageAppointments && new Date(appointment.startTime).getTime() - now.getTime() < (settings?.privateCancelWindowHours ?? 24) * 36e5;
+      if (late && appointment.status === "confirmed") data.status = "late_cancelled";
+      else if (appointment.sessionTypeId) await restoreSessionCredits(tx, appointment);
+      else await restoreTrainingPackage(tx, appointment, actor2);
+    }
+    if (["checked_in", "completed", "no_show"].includes(input.status)) {
+      if (new Date(appointment.startTime) > now) throw new Error("Attendance cannot be recorded before the appointment starts");
+      if (input.status === "completed" && new Date(appointment.endTime) > now) throw new Error("Completion cannot precede the scheduled end");
+      if (input.status !== "no_show" && appointment.member?.status !== "active") throw new Error("Inactive members cannot book privates; operator review required");
+      if (input.status !== "no_show") {
+        if (!appointment.instructor?.isActive) throw new Error("Inactive instructors cannot fulfill appointments");
+        const site = await tx.location.findFirst({ where: { id: appointment.locationId, organizationId: actor2.organizationId }, select: { isActive: true } });
+        if (!site?.isActive) throw new Error("This appointment's location is closed; reschedule it to an open location");
+        assertInstructorQualifications(appointment.instructor, now);
+        await assertParticipationAllowed(tx, actor2.organizationId, appointment.memberId, now, appointment.locationId);
+      }
+      if (input.status === "checked_in") data.checkedInAt = now;
+      if (input.status === "completed") data.completedAt = now;
+    }
+    const updated = await tx.appointment.update({ where: { id: appointment.id }, data });
+    if (input.status === "completed" && appointment.sessionTypeId) await writeAppointmentPayLineInTx(tx, { organizationId: actor2.organizationId, appointmentId: appointment.id, actorId: actor2.userId });
+    throwOnKeystonePrismaError3(await enqueueOperationalNotice(tx, { organizationId: actor2.organizationId, memberId: appointment.memberId, key: `training-${input.status}:${appointment.id}`, kind: "training", message: `${appointment.serviceName}: ${input.status.replaceAll("_", " ")}. ${input.status === "cancelled" ? "The credit was restored to its original package and expiry." : "Review the appointment in Account \u2192 Privates."}` }));
+    return { appointment: appointmentProjection(updated), reused: false };
+  });
+}
+function appointmentProjection(row) {
+  return { id: row.id, memberId: row.memberId, instructorId: row.instructorId, locationId: row.locationId, trainingPackageId: row.trainingPackageId, serviceName: row.serviceName, startTime: new Date(row.startTime).toISOString(), endTime: new Date(row.endTime).toISOString(), status: row.status, cancellationReason: row.cancellationReason || "", memberNotes: row.memberNotes || "" };
+}
+async function bookAppointment(_root, { data }, context) {
+  const actor2 = trainingActorFromContext(context);
+  if (data?.sessionTypeId) {
+    const member = await guardKeystonePrismaResults(context.prisma).member.findFirst({ where: { organizationId: actor2.organizationId, ...actor2.canManageAppointments && data.memberId ? { id: data.memberId } : { userId: actor2.userId } }, select: { id: true } });
+    if (!member) throw new Error("Active client account required");
+    return createSessionAppointment(context.prisma, { ...data, memberId: member.id }, actor2);
+  }
+  const packageId = typeof data?.trainingPackageId === "string" ? data.trainingPackageId : "";
+  const pack = packageId ? await guardKeystonePrismaResults(context.prisma).trainingPackage.findFirst({ where: { id: packageId, organizationId: actor2.organizationId }, select: { memberId: true, locationId: true } }) : null;
+  if (!pack) throw new Error("Choose a package with available credits");
+  return createAtomicAppointment(context.prisma, { ...data, memberId: pack.memberId, locationId: pack.locationId, actor: actor2 });
+}
+async function settleAppointmentShare(_root, { data }, context) {
+  return settleSessionShare(context.prisma, data, trainingActorFromContext(context));
+}
+async function transitionAppointment(_root, args, context) {
+  const result = await transitionAtomicAppointment(context.prisma, { ...args, actor: trainingActorFromContext(context) });
+  if (result.appointment.status === "cancelled") {
+    const db = guardKeystonePrismaResults(context.prisma);
+    const rows = await db.appointmentAttendee.findMany({ where: { appointmentId: result.appointment.id, status: "settled", payment: { method: "stripe", status: "succeeded" } }, include: { payment: true } });
+    for (const row of rows) {
+      const { adapter } = await packAdapter(context, row.organizationId, "reconcile");
+      await adapter.refundPayment(row.payment.stripePaymentIntentId, void 0, `appointment-cancel:${row.id}`);
+      await db.$transaction(async (tx) => {
+        await tx.payment.update({ where: { id: row.payment.id }, data: { status: "refunded", refundAmount: row.payment.amount, refundedAt: /* @__PURE__ */ new Date(), refundReason: "Appointment cancelled before the policy window" } });
+        await tx.appointmentAttendee.update({ where: { id: row.id }, data: { status: "refunded" } });
+      });
+    }
+  }
+  return result;
+}
+async function rescheduleAtomicAppointment(prisma, input, now = /* @__PURE__ */ new Date()) {
+  prisma = guardKeystonePrismaResults(prisma);
+  const actor2 = input.actor;
+  assertTrainingActor(actor2);
+  const reason = trainingText(input.reason, "Reschedule reason", 2e3);
+  return prisma.$transaction(async (tx) => {
+    await lockParticipationPolicy(tx, actor2.organizationId);
+    await lockTransactionKey(tx, `studio-scheduling:${actor2.organizationId}`);
+    const original = await tx.appointment.findUnique({ where: { id: input.appointmentId }, include: { member: { include: { user: true } } } });
+    assertTrainingTenant(original, actor2, "Appointment");
+    if (!actor2.canManageAppointments && original.member?.user?.id !== actor2.userId) throw new Error("Only the member or privates manager can reschedule");
+    if (original.sessionTypeId) {
+      if (!["confirmed", "pending_payment"].includes(original.status)) throw new Error("Only upcoming appointments can be rescheduled");
+      const settings = await tx.studioSettings.findFirst({ where: { organizationId: actor2.organizationId }, select: { privateCancelWindowHours: true } });
+      if (!actor2.canManageAppointments && new Date(original.startTime).getTime() - now.getTime() < (settings?.privateCancelWindowHours ?? 24) * 36e5) throw new Error("Inside the cancellation window, cancel under the policy and book a new session");
+      const attendees = await tx.appointmentAttendee.findMany({ where: { appointmentId: original.id }, include: { member: { select: { email: true } } } });
+      if (attendees.some((a) => a.paymentId)) throw new Error("A paid session must be moved by the front desk after reconciling its payment");
+      const nested2 = { $transaction: (fn) => fn(tx) };
+      const existing2 = await tx.appointment.findFirst({ where: { organizationId: actor2.organizationId, idempotencyKey: input.idempotencyKey, replacesAppointmentId: original.id } });
+      if (existing2) return { appointment: appointmentProjection(existing2), reused: true };
+      await restoreSessionCredits(tx, original);
+      await tx.appointment.update({ where: { id: original.id }, data: { status: "cancelled", cancelledAt: now, cancellationReason: `Rescheduled: ${reason}` } });
+      const result2 = await createSessionAppointment(nested2, { sessionTypeId: original.sessionTypeId, memberId: original.memberId, instructorId: input.instructorId || original.instructorId, spotId: input.spotId || original.spotId, startTime: input.startTime, partnerEmails: attendees.filter((a) => a.memberId !== original.memberId).map((a) => a.member.email), idempotencyKey: input.idempotencyKey }, actor2, now);
+      await tx.appointment.update({ where: { id: result2.appointment.id }, data: { replacesAppointmentId: original.id } });
+      for (const a of attendees.filter((a2) => a2.creditGrantId)) {
+        const share = await tx.appointmentAttendee.findFirst({ where: { appointmentId: result2.appointment.id, memberId: a.memberId } });
+        if (share?.status === "pending") {
+          const type = await tx.sessionType.findUnique({ where: { id: original.sessionTypeId } });
+          const grant = await spendCredit(tx, { organizationId: actor2.organizationId, memberId: a.memberId, kind: type.creditKind, at: new Date(result2.appointment.endTime), appointmentId: result2.appointment.id, locationId: original.locationId, eventKey: `appointment:${result2.appointment.id}:${a.memberId}:debit` });
+          await tx.appointmentAttendee.update({ where: { id: share.id }, data: { status: "settled", creditGrantId: grant.id } });
+        }
+      }
+      if (!await tx.appointmentAttendee.count({ where: { appointmentId: result2.appointment.id, status: "pending" } })) await tx.appointment.update({ where: { id: result2.appointment.id }, data: { status: "confirmed" } });
+      return { appointment: appointmentProjection(await tx.appointment.findUnique({ where: { id: result2.appointment.id } })), reused: false };
+    }
+    if (!original.trainingPackageId) throw new Error("Legacy appointments need a recorded package before rescheduling");
+    const request = { memberId: original.memberId, instructorId: input.instructorId || original.instructorId, locationId: original.locationId, resourceId: input.resourceId === void 0 ? original.resourceId : input.resourceId, trainingPackageId: original.trainingPackageId, startTime: input.startTime, memberNotes: original.memberNotes || "", idempotencyKey: input.idempotencyKey, actor: actor2 };
+    const existing = await tx.appointment.findFirst({ where: { organizationId: actor2.organizationId, idempotencyKey: input.idempotencyKey } });
+    const nested = { $transaction: (fn) => fn(tx) };
+    if (existing) {
+      if (existing.replacesAppointmentId !== original.id) throw new Error("Reschedule key belongs to another appointment");
+      return createAtomicAppointment(nested, request, now);
+    }
+    if (!["scheduled", "confirmed"].includes(original.status)) throw new Error("Only an upcoming reserved appointment can be rescheduled");
+    await transitionAtomicAppointment(nested, { appointmentId: original.id, status: "cancelled", reason: `Rescheduled: ${reason}`, actor: actor2 }, now);
+    const result = await createAtomicAppointment(nested, request, now);
+    const linkedReplacement = await tx.appointment.update({ where: { id: result.appointment.id }, data: { replacesAppointmentId: original.id } });
+    if (linkedReplacement instanceof Error) throw linkedReplacement;
+    return result;
+  });
+}
+async function rescheduleAppointment(_root, { data }, context) {
+  return rescheduleAtomicAppointment(context.prisma, { ...data, actor: trainingActorFromContext(context) });
+}
+
+// features/keystone/mutations/appointmentCheckout.ts
+init_prisma_result();
+init_classCapacity();
+var APPOINTMENT_SOURCE = "openfront-pilates-appointment";
+async function startAppointmentCheckout(_r, { attendeeId }, ctx) {
+  const actor2 = trainingActorFromContext(ctx);
+  const db = guardKeystonePrismaResults(ctx.prisma);
+  const row = await db.appointmentAttendee.findFirst({ where: { id: attendeeId, organizationId: actor2.organizationId, member: { userId: actor2.userId } }, include: { appointment: true, member: { select: { email: true } } } });
+  if (!row || row.status !== "pending" || row.appointment.status !== "pending_payment" || new Date(row.appointment.startTime) <= /* @__PURE__ */ new Date()) throw new Error("Payable appointment share not found");
+  if (row.amount < 50) throw new Error("This share is payable at the front desk");
+  const { adapter, provider } = await packAdapter(ctx, actor2.organizationId, "charge");
+  const key = `appointment-share:${row.id}`;
+  const local = await db.$transaction(async (tx) => {
+    await lockTransactionKey(tx, key);
+    const existing = await tx.paymentSession.findFirst({ where: { organizationId: actor2.organizationId, idempotencyKey: key } });
+    if (existing) return existing;
+    return tx.paymentSession.create({ data: { organizationId: actor2.organizationId, userId: actor2.userId, paymentProviderId: provider.id, billingCycle: "appointment", idempotencyKey: key, status: "processing", amount: row.amount, currencyCode: row.appointment.currencyCode, data: { attendeeId: row.id, appointmentId: row.appointment.id } } });
+  });
+  if (local.checkoutUrl) return { checkoutUrl: local.checkoutUrl, id: local.id };
+  const checkout = await adapter.createCounterCheckout({ amount: local.amount, currencyCode: local.currencyCode, description: row.appointment.serviceName, customerEmail: row.member.email, idempotencyKey: key, metadata: { source: APPOINTMENT_SOURCE, organizationId: actor2.organizationId, paymentSessionId: local.id, attendeeId: row.id }, successUrl: `${publicAppUrl("/order/confirmed?kind=appointment")}&session_id={CHECKOUT_SESSION_ID}`, cancelUrl: publicAppUrl("/account/privates"), expiresAt: new Date(new Date(local.createdAt).getTime() + 31 * 6e4) });
+  await db.paymentSession.update({ where: { id: local.id }, data: { status: "requires_action", providerSessionId: checkout.providerSessionId, checkoutUrl: checkout.checkoutUrl, expiresAt: checkout.expiresAt ? new Date(checkout.expiresAt) : null } });
+  return { id: local.id, checkoutUrl: checkout.checkoutUrl };
+}
+async function fulfillAppointmentCheckout(ctx, organizationId, providerSessionId, verified) {
+  const db = guardKeystonePrismaResults(ctx.prisma);
+  const local = await db.paymentSession.findFirst({ where: { organizationId, providerSessionId, billingCycle: "appointment" } });
+  if (!local) throw new Error("Appointment checkout not found");
+  const bound = verified || await packAdapter(ctx, organizationId, "reconcile").then(async ({ adapter, provider }) => ({ session: await adapter.retrieveCounterCheckout(providerSessionId), providerId: provider.id }));
+  if (!bound) throw new Error("Payment provider reconciliation unavailable");
+  const s = bound.session;
+  if (s.id !== providerSessionId || s.metadata?.source !== APPOINTMENT_SOURCE || s.metadata?.organizationId !== organizationId || s.metadata?.paymentSessionId !== local.id || s.amount_total !== local.amount || String(s.currency).toUpperCase() !== local.currencyCode.toUpperCase()) throw new Error("Appointment checkout does not match the expected share");
+  if (s.status !== "complete" || s.payment_status !== "paid") return { status: s.status === "expired" ? "expired" : "pending" };
+  const intent = typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id;
+  if (!intent) throw new Error("Paid checkout has no payment reference");
+  return db.$transaction(async (tx) => {
+    await lockTransactionKey(tx, `studio-scheduling:${organizationId}`);
+    const current = await tx.paymentSession.findUnique({ where: { id: local.id } });
+    if (current.status === "completed") return { status: "settled", reused: true };
+    const row = await tx.appointmentAttendee.findFirst({ where: { id: local.data.attendeeId, organizationId }, include: { appointment: true } });
+    if (!row) throw new Error("Appointment share no longer exists");
+    const payable = row.status === "pending" && row.appointment.status === "pending_payment";
+    const payment = await tx.payment.create({ data: { organizationId, memberId: row.memberId, paymentProviderId: bound.providerId, paymentSessionId: local.id, stripePaymentIntentId: intent, purpose: "appointment", method: "stripe", status: "succeeded", amount: local.amount, currencyCode: local.currencyCode, description: row.appointment.serviceName, metadata: { appointmentId: row.appointmentId, attendeeId: row.id, needsRefund: !payable } } });
+    if (payable) {
+      await tx.appointmentAttendee.update({ where: { id: row.id }, data: { status: "settled", paymentId: payment.id } });
+      if (!await tx.appointmentAttendee.count({ where: { appointmentId: row.appointmentId, status: "pending" } })) await tx.appointment.update({ where: { id: row.appointmentId }, data: { status: "confirmed" } });
+    }
+    await tx.paymentSession.update({ where: { id: local.id }, data: { status: "completed", completedAt: /* @__PURE__ */ new Date(), data: { ...local.data, paymentId: payment.id, needsRefund: !payable } } });
+    return { status: payable ? "settled" : "refund_required", paymentId: payment.id, reused: false };
+  });
+}
+async function completeAppointmentCheckout(_r, { providerSessionId }, ctx) {
+  const actor2 = trainingActorFromContext(ctx);
+  const db = guardKeystonePrismaResults(ctx.prisma);
+  if (!await db.paymentSession.findFirst({ where: { organizationId: actor2.organizationId, userId: actor2.userId, providerSessionId, billingCycle: "appointment" } })) throw new Error("Checkout not found for your account");
+  return fulfillAppointmentCheckout(ctx, actor2.organizationId, providerSessionId);
+}
+
 // features/keystone/mutations/paymentWebhook.ts
 init_commercial_agreement();
 function mapStripeStatusToSubscription(status, collectionPaused = false) {
@@ -15205,18 +16006,18 @@ async function tierForProviderPrice(transaction, subscription, organizationId) {
 async function findUserForSubscription(transaction, subscription, organizationId) {
   const customerId = typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id;
   if (!customerId) return null;
-  const select34 = { id: true, organizationId: true, stripeCustomerId: true };
+  const select36 = { id: true, organizationId: true, stripeCustomerId: true };
   if (subscription.metadata?.userId) {
     const user2 = await transaction.user.findFirst({
       where: { id: subscription.metadata.userId, organizationId },
-      select: select34
+      select: select36
     });
     if (user2?.stripeCustomerId && user2.stripeCustomerId !== customerId) throw new Error("Subscription customer does not match the existing user");
     if (user2) return { user: user2, customerId };
   }
   const user = await transaction.user.findFirst({
     where: { stripeCustomerId: customerId, organizationId },
-    select: select34
+    select: select36
   });
   return user ? { user, customerId } : null;
 }
@@ -15728,6 +16529,8 @@ async function processVerifiedPaymentEvent(context, provider, adapter, organizat
           await reconcileCounterCheckoutEvent(context, organizationId, session);
         } else if (session.metadata?.source === DROP_IN_SOURCE) {
           await fulfillDropInCheckout(context, organizationId, session.id);
+        } else if (session.metadata?.source === APPOINTMENT_SOURCE) {
+          await fulfillAppointmentCheckout(context, organizationId, session.id, { session, providerId: provider.id });
         } else if (session.metadata?.source === PACK_SOURCE) {
           await fulfillPackCheckout(context, organizationId, session.id, { session, providerId: provider.id });
         } else if (session.metadata?.source === GIFT_CARD_SOURCE) {
@@ -15744,6 +16547,7 @@ async function processVerifiedPaymentEvent(context, provider, adapter, organizat
         else if (session.metadata?.source === DROP_IN_SOURCE) await fulfillDropInCheckout(context, organizationId, session.id);
         else if (session.metadata?.source === GIFT_CARD_SOURCE) await fulfillGiftCardCheckout(context, organizationId, session.id);
         else if (session.metadata?.source === PACK_SOURCE) await fulfillPackCheckout(context, organizationId, session.id);
+        else if (session.metadata?.source === APPOINTMENT_SOURCE) await fulfillAppointmentCheckout(context, organizationId, session.id);
         else await expireCheckoutSession(context, session, organizationId);
         break;
       }
@@ -15835,7 +16639,7 @@ async function processVerifiedPaymentEvent(context, provider, adapter, organizat
 // features/keystone/mutations/paymentLifecycle.ts
 init_paymentProviderAdapter();
 init_prisma_result();
-var PROVIDER_CODE6 = "pp_stripe";
+var PROVIDER_CODE7 = "pp_stripe";
 async function acquireRefundAdvisoryLock(transaction, paymentId) {
   const lockResult = await transaction.$queryRaw`SELECT true AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${`refund:${paymentId}`}, 0))) AS acquired`;
   if (lockResult instanceof Error) throw lockResult;
@@ -15892,7 +16696,7 @@ async function refundPayment(root, { paymentId, amount, reason, idempotencyKey }
   if (normalizedReason.length > 500) throw new Error("Refund reason must be 500 characters or fewer");
   if (requestId.length < 12 || requestId.length > 200) throw new Error("A unique refund idempotency key is required");
   const requestKey = `studio-refund:${paymentId}:${requestId}`;
-  const { provider, adapter } = await getAdapterForProvider(context, PROVIDER_CODE6, organizationId, "reconcile");
+  const { provider, adapter } = await getAdapterForProvider(context, PROVIDER_CODE7, organizationId, "reconcile");
   const deadline = Date.now() + 3e4;
   let claim2;
   while (Date.now() < deadline) {
@@ -16958,18 +17762,6 @@ async function saveControlledOccurrence(tx, organizationId, input, id) {
 
 // features/keystone/mutations/deterministicOnboarding.ts
 init_timezone();
-
-// features/keystone/lib/business-time-zone.ts
-init_timezone();
-async function businessTimeZone(prisma, organizationId) {
-  const [settings, organization3] = await Promise.all([
-    prisma.studioSettings.findFirst({ where: { organizationId }, orderBy: [{ createdAt: "asc" }], select: { timezone: true } }),
-    prisma.organization.findUnique({ where: { id: organizationId }, select: { timezone: true } })
-  ]);
-  return resolveStudioTimeZone(settings?.timezone, organization3?.timezone);
-}
-
-// features/keystone/mutations/deterministicOnboarding.ts
 init_current_actor();
 init_prisma_result();
 init_publicStudio();
@@ -17740,10 +18532,10 @@ async function saveStudioClassSchedule(_root, { id, data }, context) {
     if (id && !existing) throw new Error("Schedule not found");
     const next = { organizationId };
     for (const key of ["name", "description", "dayOfWeek", "startTime", "endTime", "maxCapacity", "isActive"]) if (data[key] !== void 0) next[key] = data[key];
-    for (const [field, list44] of [["instructor", "instructor"], ["classType", "classType"], ["location", "location"], ["resource", "room"]]) {
+    for (const [field, list45] of [["instructor", "instructor"], ["classType", "classType"], ["location", "location"], ["resource", "room"]]) {
       if (data[field] === void 0) continue;
       const relatedId = data[field]?.disconnect ? null : data[field]?.connect?.id;
-      if (relatedId !== null && (typeof relatedId !== "string" || !await tx[list44].findFirst({ where: { id: relatedId, organizationId } }))) throw new Error(`${field} is not in this organization`);
+      if (relatedId !== null && (typeof relatedId !== "string" || !await tx[list45].findFirst({ where: { id: relatedId, organizationId } }))) throw new Error(`${field} is not in this organization`);
       next[`${field}Id`] = relatedId;
     }
     const merged = { ...existing, ...next };
@@ -17865,7 +18657,7 @@ async function updateRoom(_root, { id, data }, context) {
     const trainingDependency = await tx.appointment.findFirst({ where: {
       organizationId,
       resourceId: id,
-      status: { in: ["scheduled", "confirmed", "checked_in"] },
+      status: { in: ["requested", "pending_payment", "scheduled", "confirmed", "checked_in"] },
       OR: [
         { resourceEndsAt: { gt: now } },
         { resourceEndsAt: null, endTime: { gt: new Date(now.getTime() - cleanupBufferMs) } },
@@ -18879,267 +19671,6 @@ async function refreshMyEntitlement(_root, _args, context) {
 // features/keystone/mutations/trainingWorkspace.ts
 init_operational_policy();
 init_classCapacity();
-
-// features/keystone/mutations/appointment.ts
-init_trainerQualifications();
-init_operational_policy();
-init_operational_notices();
-init_prisma_result();
-init_tenantPolicy();
-init_classCapacity();
-init_current_actor();
-
-// features/keystone/mutations/appointmentPolicy.ts
-var ACTIVE_APPOINTMENT_STATUSES = ["scheduled", "confirmed", "checked_in"];
-var APPOINTMENT_STATUSES = [
-  ...ACTIVE_APPOINTMENT_STATUSES,
-  "completed",
-  "cancelled",
-  "no_show"
-];
-var TRANSITIONS = {
-  scheduled: ["confirmed", "checked_in", "completed", "cancelled", "no_show"],
-  confirmed: ["checked_in", "completed", "cancelled", "no_show"],
-  // A started appointment can't be cancelled (its credit is closed); it ends completed.
-  checked_in: ["completed"],
-  completed: [],
-  cancelled: [],
-  no_show: []
-};
-function allowedAppointmentTransitions(status, actor2) {
-  const next = TRANSITIONS[status] ?? [];
-  if (actor2.canManage || actor2.isOwnCoach) return [...next];
-  return actor2.isOwnMember && next.includes("cancelled") ? ["cancelled"] : [];
-}
-function normalizeAppointmentWindow(start, durationMinutes) {
-  if (!(start instanceof Date) || !Number.isFinite(start.getTime())) {
-    throw new Error("Appointment start time is invalid");
-  }
-  if (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 480) {
-    throw new Error("Appointment duration must be an integer between 15 and 480 minutes");
-  }
-  return {
-    startTime: start,
-    endTime: new Date(start.getTime() + durationMinutes * 6e4),
-    durationMinutes
-  };
-}
-function assertAppointmentTransition(from, to) {
-  if (!APPOINTMENT_STATUSES.includes(from)) {
-    throw new Error(`Unknown appointment status: ${from}`);
-  }
-  if (!APPOINTMENT_STATUSES.includes(to)) {
-    throw new Error(`Unknown appointment status: ${to}`);
-  }
-  if (from === to) return;
-  if (!TRANSITIONS[from].includes(to)) {
-    throw new Error(`Appointment transition ${from} -> ${to} is not allowed`);
-  }
-}
-function buildActiveAppointmentOverlapWhere(startTime, endTime) {
-  return {
-    startTime: { lt: endTime },
-    endTime: { gt: startTime },
-    status: { in: [...ACTIVE_APPOINTMENT_STATUSES] }
-  };
-}
-
-// features/keystone/mutations/appointment.ts
-function throwOnKeystonePrismaError3(result) {
-  if (result instanceof Error) throw result;
-  return result;
-}
-function trainingActorFromContext(context) {
-  const session = context.session;
-  const organizationId = getTenantId(session);
-  if (!session?.itemId || !organizationId) throw new Error("Authenticated organization session required");
-  const role = session.data?.role;
-  return { userId: session.itemId, organizationId, canManageAppointments: Boolean(role?.canManageAllRecords || role?.canManageAppointments), canManagePrograms: Boolean(role?.canManageAllRecords || role?.canManagePrograms), canManagePeople: Boolean(role?.canManageAllRecords || role?.canManagePeople), isInstructor: Boolean(role?.isInstructor) };
-}
-async function createAtomicAppointment(prisma, input, now = /* @__PURE__ */ new Date()) {
-  prisma = guardKeystonePrismaResults(prisma);
-  const actor2 = input.actor;
-  assertTrainingActor(actor2);
-  const key = trainingText(input.idempotencyKey, "Idempotency key", 200);
-  const memberNotes = trainingText(input.memberNotes ?? "", "Notes", 2e3, false);
-  const startTime = new Date(input.startTime);
-  if (!Number.isFinite(startTime.getTime())) throw new Error("Appointment start time is invalid");
-  const request = { memberId: input.memberId, instructorId: input.instructorId, locationId: input.locationId, resourceId: input.resourceId || null, trainingPackageId: input.trainingPackageId, startTime, memberNotes };
-  return prisma.$transaction(async (tx) => {
-    await lockParticipationPolicy(tx, actor2.organizationId);
-    await lockTransactionKey(tx, `studio-scheduling:${actor2.organizationId}`);
-    await lockTransactionKey(tx, `appointment-idempotency:${actor2.organizationId}:${key}`);
-    await lockTransactionKey(tx, `member:${input.memberId}`);
-    await lockTransactionKey(tx, `member-appointment:${input.memberId}`);
-    await lockTransactionKey(tx, `training-package:${input.trainingPackageId}`);
-    const member = await tx.member.findUnique({ where: { id: input.memberId }, include: { user: { select: { id: true } } } });
-    assertTrainingMember(member, actor2);
-    const existing = await tx.appointment.findFirst({ where: { organizationId: actor2.organizationId, idempotencyKey: key } });
-    if (existing) {
-      assertAppointmentReplayMatches(existing, request);
-      return { appointment: appointmentProjection(existing), reused: true };
-    }
-    if (startTime <= now || startTime.getTime() > now.getTime() + 366 * 864e5) throw new Error("Appointment must start within the next year");
-    const [instructor, location2, resource, pack, timeZone] = await Promise.all([
-      tx.instructor.findUnique({ where: { id: input.instructorId } }),
-      tx.location.findUnique({ where: { id: input.locationId } }),
-      input.resourceId ? tx.room.findUnique({ where: { id: input.resourceId } }) : null,
-      tx.trainingPackage.findUnique({ where: { id: input.trainingPackageId } }),
-      businessTimeZone(tx, actor2.organizationId)
-    ]);
-    assertTrainingTenant(instructor, actor2, "Instructor");
-    assertTrainingTenant(location2, actor2, "Location");
-    if (input.resourceId) assertTrainingTenant(resource, actor2, "Resource");
-    if (!instructor.isActive || !location2.isActive || resource && (!resource.isActive || resource.locationId !== location2.id)) throw new Error("Instructor, location or resource is unavailable");
-    assertTrainingTenant(pack, actor2, "Private session pack");
-    const window = normalizeAppointmentWindow(startTime, pack.durationMinutes);
-    assertPackageUsable(pack, actor2, member.id, location2.id, window.endTime);
-    assertInstructorQualifications(instructor, window.endTime);
-    await assertParticipationAllowed(tx, actor2.organizationId, member.id, window.startTime, location2.id);
-    const rows = await tx.instructorAvailability.findMany({ where: { organizationId: actor2.organizationId, instructorId: instructor.id, locationId: location2.id }, take: 500 });
-    if (rows.length >= 500) throw new Error("Instructor availability requires operator review");
-    assertTrainerAvailable(rows, window.startTime, window.endTime, timeZone);
-    const overlap = buildActiveAppointmentOverlapWhere(window.startTime, window.endTime);
-    const conflict = await tx.appointment.findFirst({ where: { organizationId: actor2.organizationId, OR: [{ instructorId: instructor.id }, { memberId: member.id }], ...overlap }, select: { id: true } });
-    if (conflict) throw new Error("Instructor or member already has an overlapping appointment");
-    const resourceSetupBufferMs = (resource?.setupBufferMinutes || 0) * 6e4;
-    const resourceCleanupBufferMs = (resource?.cleanupBufferMinutes || 0) * 6e4;
-    const resourceStartsAt = new Date(window.startTime.getTime() - resourceSetupBufferMs);
-    const resourceEndsAt = new Date(window.endTime.getTime() + resourceCleanupBufferMs);
-    if (resource) {
-      const count = await tx.appointment.count({ where: { organizationId: actor2.organizationId, resourceId: resource.id, status: { in: ["scheduled", "confirmed", "checked_in"] }, OR: [{ resourceStartsAt: { lt: resourceEndsAt }, resourceEndsAt: { gt: resourceStartsAt } }, { resourceStartsAt: null, ...buildActiveAppointmentOverlapWhere(resourceStartsAt, resourceEndsAt) }] } });
-      if (count >= (resource.isExclusive ? 1 : resource.capacity)) throw new Error("Resource is at capacity, including setup/cleanup buffers");
-    }
-    const classes = await tx.classInstance.findMany({ where: { organizationId: actor2.organizationId, isCancelled: false, date: {
-      // HH:MM class schedules are bounded to under 24h; extend both sides by the
-      // shared room buffers so an inherited-room class cannot sit outside this scan.
-      gte: new Date(resourceStartsAt.getTime() - 864e5 - resourceCleanupBufferMs),
-      lt: new Date(resourceEndsAt.getTime() + resourceSetupBufferMs)
-    } }, include: { classSchedule: true, resource: true }, take: 1e3 });
-    if (classes.length >= 1e3) throw new Error("Class conflict window requires operator review");
-    for (const instance of classes) {
-      const schedule = instance.classSchedule;
-      const minutes = (value) => {
-        const [h, m2] = value.split(":").map(Number);
-        return h * 60 + m2;
-      };
-      const duration = schedule ? minutes(schedule.endTime) - minutes(schedule.startTime) : 480;
-      const end = instance.endsAt ? new Date(instance.endsAt) : new Date(new Date(instance.date).getTime() + duration * 6e4);
-      const effectiveInstructor2 = instance.instructorId || schedule?.instructorId;
-      if (effectiveInstructor2 === instructor.id && new Date(instance.date) < window.endTime && end > window.startTime) throw new Error("Instructor has an overlapping class");
-      const classResourceId = instance.endsAt ? instance.resourceId : instance.resourceId ?? schedule?.resourceId;
-      const classResourceStart = new Date(new Date(instance.date).getTime() - (instance.resource?.setupBufferMinutes || resource?.setupBufferMinutes || 0) * 6e4);
-      const classResourceEnd = new Date(end.getTime() + (instance.resource?.cleanupBufferMinutes || resource?.cleanupBufferMinutes || 0) * 6e4);
-      if (resource && classResourceId === resource.id && classResourceEnd > resourceStartsAt && classResourceStart < resourceEndsAt) throw new Error("Resource is allocated to a class, including buffers");
-    }
-    const classBookings = await tx.classBooking.findMany({ where: { organizationId: actor2.organizationId, memberId: member.id, status: "confirmed", classInstance: { isCancelled: false, date: { gte: new Date(window.startTime.getTime() - 864e5), lt: window.endTime } } }, include: { classInstance: { include: { classSchedule: true } } }, take: 1e3 });
-    if (classBookings.length >= 1e3) throw new Error("Member calendar requires operator review");
-    for (const booking of classBookings) {
-      const instance = booking.classInstance;
-      if (!instance) continue;
-      const minutes = (value) => {
-        const [h, m2] = value.split(":").map(Number);
-        return h * 60 + m2;
-      };
-      const duration = instance.classSchedule ? minutes(instance.classSchedule.endTime) - minutes(instance.classSchedule.startTime) : 480;
-      const end = instance.endsAt ? new Date(instance.endsAt) : new Date(new Date(instance.date).getTime() + duration * 6e4);
-      if (end > window.startTime) throw new Error("Member already has an overlapping class booking");
-    }
-    await lockActiveOrganization(tx, actor2.organizationId);
-    const appointment = await tx.appointment.create({ data: { organizationId: actor2.organizationId, memberId: member.id, instructorId: instructor.id, locationId: location2.id, resourceId: resource?.id || null, trainingPackageId: pack.id, ...window, resourceStartsAt, resourceEndsAt, status: "confirmed", serviceName: pack.serviceName, priceAmount: Math.floor(pack.amount / pack.totalCredits), currencyCode: pack.currencyCode, memberNotes, idempotencyKey: key, requestHash: hashAppointmentRequest(request) } });
-    await debitTrainingPackage(tx, pack, appointment.id, actor2);
-    throwOnKeystonePrismaError3(await enqueueOperationalNotice(tx, { organizationId: actor2.organizationId, memberId: member.id, key: `training-booked:${appointment.id}`, kind: "training", message: `${pack.serviceName} is confirmed for ${window.startTime.toISOString()}. One credit was reserved from your private session pack. Cancel before the start to restore that credit.` }));
-    return { appointment: appointmentProjection(appointment), reused: false };
-  });
-}
-async function transitionAtomicAppointment(prisma, input, now = /* @__PURE__ */ new Date()) {
-  prisma = guardKeystonePrismaResults(prisma);
-  const actor2 = input.actor;
-  assertTrainingActor(actor2);
-  return prisma.$transaction(async (tx) => {
-    await lockParticipationPolicy(tx, actor2.organizationId);
-    await lockTransactionKey(tx, `studio-scheduling:${actor2.organizationId}`);
-    await lockTransactionKey(tx, `appointment:${input.appointmentId}`);
-    const appointment = await tx.appointment.findUnique({ where: { id: input.appointmentId }, include: { member: { include: { user: { select: { id: true } } } }, instructor: { include: { user: { select: { id: true } } } } } });
-    assertTrainingTenant(appointment, actor2, "Appointment");
-    await lockTransactionKey(tx, `member:${appointment.memberId}`);
-    appointment.member = await tx.member.findUnique({ where: { id: appointment.memberId }, include: { user: { select: { id: true } } } });
-    const owner = appointment.member?.user?.id === actor2.userId;
-    const instructor = actor2.isInstructor && appointment.instructor?.isActive === true && appointment.instructor?.user?.id === actor2.userId;
-    if (!actor2.canManageAppointments && !instructor && !(owner && input.status === "cancelled")) throw new Error("Appointment transition is not permitted");
-    assertAppointmentTransition(appointment.status, input.status);
-    if (appointment.status === input.status) return { appointment: appointmentProjection(appointment), reused: true };
-    const data = { status: input.status };
-    if (input.status === "cancelled") {
-      if (new Date(appointment.startTime) <= now) throw new Error("Started appointments require an attendance outcome; cancellation credit restoration is closed");
-      data.cancelledAt = now;
-      data.cancellationReason = trainingText(input.reason ?? "", "Cancellation reason", 2e3, true);
-      await restoreTrainingPackage(tx, appointment, actor2);
-    }
-    if (["checked_in", "completed", "no_show"].includes(input.status)) {
-      if (new Date(appointment.startTime) > now) throw new Error("Attendance cannot be recorded before the appointment starts");
-      if (input.status === "completed" && new Date(appointment.endTime) > now) throw new Error("Completion cannot precede the scheduled end");
-      if (input.status !== "no_show" && appointment.member?.status !== "active") throw new Error("Inactive members cannot book privates; operator review required");
-      if (input.status !== "no_show") {
-        if (!appointment.instructor?.isActive) throw new Error("Inactive instructors cannot fulfill appointments");
-        const site = await tx.location.findFirst({ where: { id: appointment.locationId, organizationId: actor2.organizationId }, select: { isActive: true } });
-        if (!site?.isActive) throw new Error("This appointment's location is closed; reschedule it to an open location");
-        assertInstructorQualifications(appointment.instructor, now);
-        await assertParticipationAllowed(tx, actor2.organizationId, appointment.memberId, now, appointment.locationId);
-      }
-      if (input.status === "checked_in") data.checkedInAt = now;
-      if (input.status === "completed") data.completedAt = now;
-    }
-    const updated = await tx.appointment.update({ where: { id: appointment.id }, data });
-    throwOnKeystonePrismaError3(await enqueueOperationalNotice(tx, { organizationId: actor2.organizationId, memberId: appointment.memberId, key: `training-${input.status}:${appointment.id}`, kind: "training", message: `${appointment.serviceName}: ${input.status.replaceAll("_", " ")}. ${input.status === "cancelled" ? "The credit was restored to its original package and expiry." : "Review the appointment in Account \u2192 Privates."}` }));
-    return { appointment: appointmentProjection(updated), reused: false };
-  });
-}
-function appointmentProjection(row) {
-  return { id: row.id, memberId: row.memberId, instructorId: row.instructorId, locationId: row.locationId, trainingPackageId: row.trainingPackageId, serviceName: row.serviceName, startTime: new Date(row.startTime).toISOString(), endTime: new Date(row.endTime).toISOString(), status: row.status, cancellationReason: row.cancellationReason || "", memberNotes: row.memberNotes || "" };
-}
-async function bookAppointment(_root, { data }, context) {
-  const actor2 = trainingActorFromContext(context);
-  const packageId = typeof data?.trainingPackageId === "string" ? data.trainingPackageId : "";
-  const pack = packageId ? await guardKeystonePrismaResults(context.prisma).trainingPackage.findFirst({ where: { id: packageId, organizationId: actor2.organizationId }, select: { memberId: true, locationId: true } }) : null;
-  if (!pack) throw new Error("Choose a package with available credits");
-  return createAtomicAppointment(context.prisma, { ...data, memberId: pack.memberId, locationId: pack.locationId, actor: actor2 });
-}
-async function transitionAppointment(_root, args, context) {
-  return transitionAtomicAppointment(context.prisma, { ...args, actor: trainingActorFromContext(context) });
-}
-async function rescheduleAtomicAppointment(prisma, input, now = /* @__PURE__ */ new Date()) {
-  prisma = guardKeystonePrismaResults(prisma);
-  const actor2 = input.actor;
-  assertTrainingActor(actor2);
-  const reason = trainingText(input.reason, "Reschedule reason", 2e3);
-  return prisma.$transaction(async (tx) => {
-    await lockParticipationPolicy(tx, actor2.organizationId);
-    await lockTransactionKey(tx, `studio-scheduling:${actor2.organizationId}`);
-    const original = await tx.appointment.findUnique({ where: { id: input.appointmentId }, include: { member: { include: { user: true } } } });
-    assertTrainingTenant(original, actor2, "Appointment");
-    if (!actor2.canManageAppointments && original.member?.user?.id !== actor2.userId) throw new Error("Only the member or privates manager can reschedule");
-    if (!original.trainingPackageId) throw new Error("Legacy appointments need a recorded package before rescheduling");
-    const request = { memberId: original.memberId, instructorId: input.instructorId || original.instructorId, locationId: original.locationId, resourceId: input.resourceId === void 0 ? original.resourceId : input.resourceId, trainingPackageId: original.trainingPackageId, startTime: input.startTime, memberNotes: original.memberNotes || "", idempotencyKey: input.idempotencyKey, actor: actor2 };
-    const existing = await tx.appointment.findFirst({ where: { organizationId: actor2.organizationId, idempotencyKey: input.idempotencyKey } });
-    const nested = { $transaction: (fn) => fn(tx) };
-    if (existing) {
-      if (existing.replacesAppointmentId !== original.id) throw new Error("Reschedule key belongs to another appointment");
-      return createAtomicAppointment(nested, request, now);
-    }
-    if (!["scheduled", "confirmed"].includes(original.status)) throw new Error("Only an upcoming reserved appointment can be rescheduled");
-    await transitionAtomicAppointment(nested, { appointmentId: original.id, status: "cancelled", reason: `Rescheduled: ${reason}`, actor: actor2 }, now);
-    const result = await createAtomicAppointment(nested, request, now);
-    const linkedReplacement = await tx.appointment.update({ where: { id: result.appointment.id }, data: { replacesAppointmentId: original.id } });
-    if (linkedReplacement instanceof Error) throw linkedReplacement;
-    return result;
-  });
-}
-async function rescheduleAppointment(_root, { data }, context) {
-  return rescheduleAtomicAppointment(context.prisma, { ...data, actor: trainingActorFromContext(context) });
-}
-
-// features/keystone/mutations/trainingWorkspace.ts
 init_prisma_result();
 async function getTrainingWorkspace(_root, { skip = 0, cardSkip = 0, availabilitySkip = 0, memberQuery }, context) {
   const actor2 = trainingActorFromContext(context);
@@ -19255,7 +19786,7 @@ async function saveInstructorAvailabilityAtomic(prisma, data, actor2) {
     const rows = await tx.instructorAvailability.findMany({ where: { organizationId: actor2.organizationId, instructorId: instructor.id, locationId: location2.id }, take: 500 });
     if (rows.length >= 500) throw new Error("Availability limit reached");
     const next = [...rows.filter((row2) => row2.id !== data.id), values];
-    const appointments = await tx.appointment.findMany({ where: { organizationId: actor2.organizationId, instructorId: instructor.id, locationId: location2.id, endTime: { gt: /* @__PURE__ */ new Date() }, status: { in: ["scheduled", "confirmed", "checked_in"] } }, take: 1e3 });
+    const appointments = await tx.appointment.findMany({ where: { organizationId: actor2.organizationId, instructorId: instructor.id, locationId: location2.id, endTime: { gt: /* @__PURE__ */ new Date() }, status: { in: ["requested", "pending_payment", "scheduled", "confirmed", "checked_in"] } }, take: 1e3 });
     if (appointments.length >= 1e3) throw new Error("Upcoming appointments require review before availability changes");
     const timeZone = await businessTimeZone(tx, actor2.organizationId);
     for (const appointment of appointments) assertTrainerAvailable(next, new Date(appointment.startTime), new Date(appointment.endTime), timeZone);
@@ -19268,6 +19799,9 @@ var trainingWorkspaceTypeDefs = `
   extend type Query { trainingWorkspace(skip: Int = 0, cardSkip: Int = 0, availabilitySkip: Int = 0, memberQuery: String): JSON! }
   extend type Mutation {
     bookAppointment(data: JSON!): JSON!
+    settleAppointmentShare(data: JSON!): JSON!
+    startAppointmentCheckout(attendeeId: ID!): JSON!
+    completeAppointmentCheckout(providerSessionId: String!): JSON!
     rescheduleAppointment(data: JSON!): JSON!
     transitionAppointment(appointmentId: ID!, status: String!, reason: String): JSON!
     recordTrainingPackage(data: JSON!): JSON!
@@ -19630,201 +20164,6 @@ async function returnRetail(_r, { data }, context) {
 async function closeRetail(_r, { data }, context) {
   return closeRetailAtomic(context.prisma, data, retailActorFromContext(context));
 }
-
-// features/keystone/mutations/payroll.ts
-init_currentRoleActor();
-init_prisma_result();
-init_classCapacity();
-init_fees2();
-var money = (cents2) => `$${(cents2 / 100).toFixed(2)}`;
-function classPay(rate, headcount) {
-  const extra = Math.max(headcount - rate.bonusAbove, 0);
-  const computed = rate.classBase + extra * rate.perHeadBonus;
-  const amount = Math.max(computed, rate.floor);
-  const rule = `${money(rate.classBase)} base + ${extra} \xD7 ${money(rate.perHeadBonus)} above ${rate.bonusAbove}${amount > computed ? `, raised to the ${money(rate.floor)} floor` : ""} = ${money(amount)}`;
-  return { amount, rule };
-}
-async function rateFor(tx, organizationId, instructorId, at) {
-  return tx.payRate.findFirst({ where: { organizationId, instructorId, effectiveFrom: { lte: at } }, orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }] });
-}
-async function writeClassPayLineInTx(txIn, input) {
-  const tx = guardKeystonePrismaResults(txIn);
-  const instance = await tx.classInstance.findFirst({ where: { id: input.classInstanceId, organizationId: input.organizationId }, include: { classSchedule: { select: { instructorId: true } } } });
-  const instructorId = instance?.instructorId ?? instance?.classSchedule?.instructorId;
-  if (!instance || !instructorId || instance.isCancelled) return null;
-  const rate = await rateFor(tx, input.organizationId, instructorId, instance.date);
-  if (!rate) return null;
-  const headcount = await tx.classBooking.count({ where: { classInstanceId: instance.id, organizationId: input.organizationId, status: "attended" } });
-  const { amount, rule } = classPay(rate, headcount);
-  const lineKey = `class:${instance.id}`;
-  const existing = await tx.payLine.findFirst({ where: { organizationId: input.organizationId, lineKey } });
-  if (existing && ["locked", "paid"].includes(existing.status)) return existing;
-  const data = { instructorId, kind: "class", classInstanceId: instance.id, workDate: instance.date, headcount, amount, currencyCode: rate.currencyCode || "USD", rule, status: "accrued", payRateId: rate.id, createdById: input.actorId };
-  return existing ? tx.payLine.update({ where: { id: existing.id }, data }) : tx.payLine.create({ data: { ...data, organizationId: input.organizationId, lineKey } });
-}
-async function voidClassPayLineInTx(txIn, input) {
-  const tx = guardKeystonePrismaResults(txIn);
-  const line = await tx.payLine.findFirst({ where: { organizationId: input.organizationId, lineKey: `class:${input.classInstanceId}` } });
-  if (!line) return null;
-  if (["locked", "paid"].includes(line.status)) throw new Error("This pay line is in a locked payroll run");
-  return tx.payLine.update({ where: { id: line.id }, data: { status: "void" } });
-}
-registerClassPayLineHooks(writeClassPayLineInTx, voidClassPayLineInTx);
-async function payrollActor(context) {
-  const actor2 = await currentRoleActor(context);
-  if (!actor2.canManagePayroll && !actor2.canManageAllRecords) throw new Error("Payroll permission required");
-  return actor2;
-}
-var cents = (value, label) => {
-  const n = Number(value ?? 0);
-  if (!Number.isInteger(n) || n < 0 || n > 1e7) throw new Error(`${label} must be whole cents from 0`);
-  return n;
-};
-async function savePayRate(_root, args, context) {
-  const actor2 = await payrollActor(context);
-  const prisma = guardKeystonePrismaResults(context.prisma);
-  const instructor = await prisma.instructor.findFirst({ where: { id: args.instructorId, organizationId: actor2.organizationId }, select: { id: true } });
-  if (!instructor) throw new Error("Instructor not found");
-  const d = args.data || {};
-  const effectiveFrom = d.effectiveFrom ? new Date(d.effectiveFrom) : /* @__PURE__ */ new Date();
-  if (!Number.isFinite(effectiveFrom.getTime())) throw new Error("Effective date is invalid");
-  const bonusAbove = Number(d.bonusAbove ?? 0);
-  if (!Number.isInteger(bonusAbove) || bonusAbove < 0 || bonusAbove > 500) throw new Error("Bonus threshold must be 0 to 500 clients");
-  return prisma.payRate.create({ data: {
-    organizationId: actor2.organizationId,
-    instructorId: instructor.id,
-    effectiveFrom,
-    bonusAbove,
-    classBase: cents(d.classBase, "Class base"),
-    perHeadBonus: cents(d.perHeadBonus, "Per-head bonus"),
-    floor: cents(d.floor, "Floor"),
-    privateAmount: cents(d.privateAmount, "Private"),
-    duetAmount: cents(d.duetAmount, "Duet"),
-    trioAmount: cents(d.trioAmount, "Trio"),
-    hourlyAmount: cents(d.hourlyAmount, "Hourly"),
-    currencyCode: String(d.currencyCode || "USD").toUpperCase()
-  } });
-}
-async function addPayLine(_root, args, context) {
-  const actor2 = await payrollActor(context);
-  const prisma = guardKeystonePrismaResults(context.prisma);
-  const instructor = await prisma.instructor.findFirst({ where: { id: args.instructorId, organizationId: actor2.organizationId }, select: { id: true } });
-  if (!instructor) throw new Error("Instructor not found");
-  const note = String(args.note || "").trim();
-  if (note.length < 3) throw new Error("A note is required");
-  const workDate = new Date(args.workDate);
-  if (!Number.isFinite(workDate.getTime())) throw new Error("Work date is invalid");
-  const lineKey = `manual:${String(args.idempotencyKey || "").slice(0, 200)}`;
-  if (lineKey.length < 15) throw new Error("A request key is required");
-  const existing = await prisma.payLine.findFirst({ where: { organizationId: actor2.organizationId, lineKey } });
-  if (existing) return existing;
-  if (args.kind === "hourly") {
-    const minutes = Number(args.minutes);
-    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 24 * 60) throw new Error("Minutes must be 1 to 1440");
-    const rate = await rateFor(prisma, actor2.organizationId, instructor.id, workDate);
-    if (!rate?.hourlyAmount) throw new Error("This instructor has no hourly rate");
-    const amount2 = Math.round(rate.hourlyAmount * minutes / 60);
-    return prisma.payLine.create({ data: { organizationId: actor2.organizationId, lineKey, instructorId: instructor.id, kind: "hourly", workDate, hours: minutes, amount: amount2, currencyCode: rate.currencyCode, rule: `${minutes} min \xD7 ${money(rate.hourlyAmount)}/h = ${money(amount2)}`, note, status: "accrued", payRateId: rate.id, createdById: actor2.userId } });
-  }
-  if (args.kind !== "adjustment") throw new Error("A manual line is hourly or an adjustment");
-  const amount = Number(args.amount);
-  if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 1e7) throw new Error("Adjustment must be non-zero whole cents");
-  return prisma.payLine.create({ data: { organizationId: actor2.organizationId, lineKey, instructorId: instructor.id, kind: "adjustment", workDate, amount, rule: `Adjustment ${money(amount)}`, note, status: "accrued", createdById: actor2.userId } });
-}
-async function openPayrollRun(_root, args, context) {
-  const actor2 = await payrollActor(context);
-  const prisma = guardKeystonePrismaResults(context.prisma);
-  const from = new Date(args.from), to = new Date(args.to);
-  if (!Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime()) || to <= from) throw new Error("The period is invalid");
-  const lines = await prisma.payLine.findMany({ where: { organizationId: actor2.organizationId, status: "accrued", runId: null, workDate: { gte: from, lt: to } }, select: { id: true, amount: true }, take: 1e4 });
-  return prisma.$transaction(async (tx) => {
-    const run = await tx.payrollRun.create({ data: { organizationId: actor2.organizationId, periodStart: from, periodEnd: to, status: "draft", total: lines.reduce((sum, l) => sum + l.amount, 0) } });
-    if (lines.length) await tx.payLine.updateMany({ where: { id: { in: lines.map((l) => l.id) }, status: "accrued", runId: null }, data: { runId: run.id } });
-    return { ...run, lines: lines.length };
-  });
-}
-async function lockPayrollRun(_root, { runId }, context) {
-  const actor2 = await payrollActor(context);
-  return withKeystonePrismaTransaction(context.prisma, async (tx) => {
-    await lockTransactionKey(tx, `payroll-run:${runId}`);
-    const run = await tx.payrollRun.findFirst({ where: { id: runId, organizationId: actor2.organizationId } });
-    if (!run) throw new Error("Payroll run not found");
-    if (run.status !== "draft") return run;
-    const lines = await tx.payLine.findMany({ where: { runId: run.id, status: "accrued" }, select: { id: true, amount: true } });
-    await tx.payLine.updateMany({ where: { runId: run.id, status: "accrued" }, data: { status: "locked" } });
-    await tx.payLine.updateMany({ where: { runId: run.id, status: "void" }, data: { runId: null } });
-    return tx.payrollRun.update({ where: { id: run.id }, data: { status: "locked", lockedAt: /* @__PURE__ */ new Date(), lockedById: actor2.userId, total: lines.reduce((s, l) => s + l.amount, 0) } });
-  });
-}
-async function markPayrollPaid(_root, args, context) {
-  const actor2 = await payrollActor(context);
-  return withKeystonePrismaTransaction(context.prisma, async (tx) => {
-    await lockTransactionKey(tx, `payroll-run:${args.runId}`);
-    const run = await tx.payrollRun.findFirst({ where: { id: args.runId, organizationId: actor2.organizationId } });
-    if (!run) throw new Error("Payroll run not found");
-    if (run.status === "draft") throw new Error("Lock the run before recording payments");
-    const lines = await tx.payLine.findMany({ where: { runId: run.id, status: { in: ["locked", "paid"] } }, include: { instructor: { include: { user: { select: { name: true } } } } } });
-    const totals = /* @__PURE__ */ new Map();
-    for (const l of lines) totals.set(l.instructorId, { name: l.instructor?.user?.name ?? "", amount: (totals.get(l.instructorId)?.amount ?? 0) + l.amount });
-    const previous = Array.isArray(run.payouts) ? run.payouts : [];
-    const payouts = [...previous];
-    for (const p2 of args.payouts || []) {
-      if (!totals.has(p2.instructorId)) throw new Error("An instructor in the payouts has no lines in this run");
-      if (!["bank_transfer", "cash", "check", "payroll_provider", "other"].includes(p2.method)) throw new Error("Method is bank_transfer, cash, check, payroll_provider or other");
-      const entry = { instructorId: p2.instructorId, name: totals.get(p2.instructorId).name, amount: totals.get(p2.instructorId).amount, method: p2.method, reference: String(p2.reference || "").slice(0, 200), paidAt: p2.paidAt ? new Date(p2.paidAt).toISOString() : (/* @__PURE__ */ new Date()).toISOString(), recordedBy: actor2.userId };
-      const i = payouts.findIndex((x) => x.instructorId === p2.instructorId);
-      if (i >= 0) payouts[i] = entry;
-      else payouts.push(entry);
-      await tx.payLine.updateMany({ where: { runId: run.id, instructorId: p2.instructorId, status: "locked" }, data: { status: "paid" } });
-    }
-    const allPaid = [...totals.keys()].every((id) => payouts.some((p2) => p2.instructorId === id));
-    return tx.payrollRun.update({ where: { id: run.id }, data: { payouts, status: allPaid ? "paid" : "locked", paidAt: allPaid ? /* @__PURE__ */ new Date() : null } });
-  });
-}
-var csvCell = (value) => {
-  const text44 = String(value ?? "");
-  const safe = /^[=+\-@\t\r]/.test(text44) ? `'${text44}` : text44;
-  return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-};
-async function exportPayrollRun(_root, { runId }, context) {
-  const actor2 = await payrollActor(context);
-  const prisma = guardKeystonePrismaResults(context.prisma);
-  const run = await prisma.payrollRun.findFirst({ where: { id: runId, organizationId: actor2.organizationId } });
-  if (!run) throw new Error("Payroll run not found");
-  const lines = await prisma.payLine.findMany({ where: { runId: run.id, status: { not: "void" } }, include: { instructor: { include: { user: { select: { name: true, email: true } } } }, classInstance: { include: { classSchedule: { select: { name: true } } } } }, orderBy: [{ instructorId: "asc" }, { workDate: "asc" }], take: 1e4 });
-  const header2 = ["Instructor", "Email", "Date", "Kind", "Class or session", "Headcount", "Minutes", "Amount", "Currency", "Rule", "Note", "Status"];
-  const rows = lines.map((l) => [l.instructor?.user?.name, l.instructor?.user?.email, new Date(l.workDate).toISOString().slice(0, 10), l.kind, l.classInstance?.classSchedule?.name ?? (l.appointmentId ? "Appointment" : ""), l.headcount, l.hours, (l.amount / 100).toFixed(2), l.currencyCode, l.rule, l.note, l.status]);
-  const csv = [header2, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
-  return { filename: `payroll-${new Date(run.periodStart).toISOString().slice(0, 10)}-to-${new Date(run.periodEnd).toISOString().slice(0, 10)}.csv`, csv, lines: lines.length, total: lines.reduce((s, l) => s + l.amount, 0) };
-}
-async function payrollWorkspace(_root, _args, context) {
-  const actor2 = await currentRoleActor(context);
-  const prisma = guardKeystonePrismaResults(context.prisma);
-  const staff = actor2.canManagePayroll || actor2.canManageAllRecords;
-  const own = staff ? null : await prisma.instructor.findFirst({ where: { organizationId: actor2.organizationId, userId: actor2.userId }, select: { id: true } });
-  if (!staff && !own) throw new Error("Payroll permission required");
-  const scope = own ? { instructorId: own.id } : {};
-  const [instructors, rates, lines, runs] = await Promise.all([
-    prisma.instructor.findMany({ where: { organizationId: actor2.organizationId, ...own ? { id: own.id } : {} }, include: { user: { select: { name: true } } }, take: 500 }),
-    prisma.payRate.findMany({ where: { organizationId: actor2.organizationId, ...scope }, orderBy: [{ effectiveFrom: "desc" }], take: 1e3 }),
-    prisma.payLine.findMany({ where: { organizationId: actor2.organizationId, ...scope, status: { in: ["accrued", "locked"] } }, orderBy: [{ workDate: "desc" }], take: 500 }),
-    staff ? prisma.payrollRun.findMany({ where: { organizationId: actor2.organizationId }, orderBy: [{ periodStart: "desc" }], take: 50 }) : Promise.resolve([])
-  ]);
-  return { canManage: Boolean(staff), instructors: instructors.map((i) => ({ id: i.id, name: i.user?.name ?? "", currentRate: rates.find((r) => r.instructorId === i.id) ?? null })), lines, runs };
-}
-var payrollTypeDefs = `
-  extend type Query {
-    payrollWorkspace: JSON!
-    exportPayrollRun(runId: ID!): JSON!
-  }
-  extend type Mutation {
-    savePayRate(instructorId: ID!, data: JSON!): JSON!
-    addPayLine(instructorId: ID!, kind: String!, workDate: String!, minutes: Int, amount: Int, note: String!, idempotencyKey: String!): JSON!
-    openPayrollRun(from: String!, to: String!): JSON!
-    lockPayrollRun(runId: ID!): JSON!
-    markPayrollPaid(runId: ID!, payouts: JSON!): JSON!
-  }
-`;
 
 // features/keystone/mutations/index.ts
 init_fees2();
@@ -20404,6 +20743,7 @@ function extendGraphqlSchema(baseSchema) {
         bookAppointment,
         transitionAppointment,
         rescheduleAppointment,
+        settleAppointmentShare,
         recordTrainingPackage,
         refundTrainingPackage,
         saveInstructorAvailability,
@@ -20418,6 +20758,8 @@ function extendGraphqlSchema(baseSchema) {
         joinWaitlist,
         startPackCheckout,
         completePackCheckout,
+        startAppointmentCheckout,
+        completeAppointmentCheckout,
         adjustCredits,
         payFee,
         waiveFee,
@@ -20718,7 +21060,7 @@ var { withAuth } = (0, import_auth2.createAuth)({
   `
 });
 var keystone_default = withAuth(
-  (0, import_core43.config)({
+  (0, import_core44.config)({
     db: {
       provider: "postgresql",
       url: pooledDatabaseUrl(databaseURL),

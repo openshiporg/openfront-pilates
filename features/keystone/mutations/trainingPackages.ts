@@ -1,4 +1,5 @@
 import { enqueueOperationalNotice } from "../lib/operational-notices";
+import { issueGrant, spendCredit, restoreCredit } from "../lib/credits";
 import { guardKeystonePrismaResults } from "../lib/prisma-result";
 import { lockTransactionKey } from "./classCapacity";
 import { lockActiveOrganization } from "../lib/current-actor";
@@ -51,7 +52,8 @@ export async function createSettledTrainingPackage(tx: any, input: any, recorder
     return { id: existing.id, reused: true };
   }
   const pack = throwOnKeystonePrismaError(await tx.trainingPackage.create({ data: { organizationId: recorder.organizationId, memberId: member.id, locationId: location.id, serviceName, durationMinutes, totalCredits, creditsRemaining: totalCredits, amount, currencyCode: "USD", purchaseReference, purchasedAt, expiresAt, recordedById: recorder.userId || null, status: "active", terms } }));
-  throwOnKeystonePrismaError(await tx.trainingCreditEntry.create({ data: { organizationId: recorder.organizationId, trainingPackageId: pack.id, eventKey: `issued:${pack.id}`, kind: "issued", quantity: totalCredits, balanceAfter: totalCredits, actorId: recorder.userId || null, reason: purchaseReference } }));
+  await lockTransactionKey(tx, `member:${member.id}`);
+  await issueGrant(tx, { organizationId: recorder.organizationId, memberId: member.id, source: "pack", sourceKey: `private-purchase:${pack.id}`, kind: "private", quantity: totalCredits, validFrom: purchasedAt, expiresAt, actorId: recorder.userId || null, priceSnapshot: { ...terms, legacyPackageId: pack.id }, note: serviceName });
   throwOnKeystonePrismaError(await enqueueOperationalNotice(tx, { organizationId: recorder.organizationId, memberId: member.id, key: `training-package:${pack.id}`, kind: "training", message: `${totalCredits} ${serviceName} credits were recorded from your settled purchase. Review the service, expiry and cancellation terms in Account → Privates.` }));
   return { id: pack.id, reused: false };
 }
@@ -95,9 +97,14 @@ export async function recordTrainingPackageRefund(prisma: any, input: any, actor
     if (otherRefund && otherRefund.id !== pack.id) throw new Error("External refund reference is already allocated to another package");
     const active = await tx.appointment.count({ where: { organizationId: actor.organizationId, trainingPackageId: pack.id, status: { in: ["scheduled", "confirmed", "checked_in"] } } });
     if (active) throw new Error("Cancel or complete reserved appointments before refunding the package");
-    const amount = unusedPackageRefundAmount(pack);
+    await lockTransactionKey(tx, `member:${pack.memberId}`);
+    const grant = await tx.creditGrant.findFirst({ where: { organizationId: actor.organizationId, sourceKey: `private-purchase:${pack.id}` } });
+    const amount = unusedPackageRefundAmount({ ...pack, creditsRemaining: grant?.remaining ?? 0 });
     if (amount < 1 || input.amount !== amount) throw new Error(`Record the exact unused-credit refund: ${amount} cents`);
-    throwOnKeystonePrismaError(await tx.trainingCreditEntry.create({ data: { organizationId: actor.organizationId, trainingPackageId: pack.id, eventKey: `refunded:${pack.id}`, kind: "refunded", quantity: -pack.creditsRemaining, balanceAfter: 0, actorId: actor.userId, reason: reference } }));
+    if (grant) {
+      await tx.creditEntry.create({ data: { organizationId: actor.organizationId, memberId: pack.memberId, grantId: grant.id, eventKey: `private-refund:${pack.id}`, kind: "refund", delta: -grant.remaining, balanceAfter: 0, actorId: actor.userId, reason: reference } });
+      await tx.creditGrant.update({ where: { id: grant.id }, data: { remaining: 0, status: "refunded" } });
+    }
     throwOnKeystonePrismaError(await tx.trainingPackage.update({ where: { id: pack.id }, data: { status: "refunded", refundAmount: amount, refundReference: reference, refundedAt: new Date(), creditsRemaining: 0 } }));
     throwOnKeystonePrismaError(await enqueueOperationalNotice(tx, { organizationId: actor.organizationId, memberId: pack.memberId, key: `training-package-refund:${pack.id}`, kind: "training", message: `The studio recorded an external ${pack.currencyCode} ${(amount / 100).toFixed(2)} refund for unused ${pack.serviceName} credits. The remaining package credits are retired.` }));
     await recordIntentResult(tx, actor.organizationId, input?.requestKey, { refundedPackageId: pack.id });
@@ -107,10 +114,10 @@ export async function recordTrainingPackageRefund(prisma: any, input: any, actor
 
 export async function debitTrainingPackage(tx: any, pack: any, appointmentId: string, actor: TrainingActor) {
   tx = guardKeystonePrismaResults(tx);
-  if (pack.creditsRemaining < 1) throw new Error("Package has no available credits");
-  const balanceAfter = pack.creditsRemaining - 1;
-  throwOnKeystonePrismaError(await tx.trainingPackage.update({ where: { id: pack.id }, data: { creditsRemaining: balanceAfter } }));
-  throwOnKeystonePrismaError(await tx.trainingCreditEntry.create({ data: { organizationId: actor.organizationId, trainingPackageId: pack.id, appointmentId, eventKey: `reserved:${appointmentId}`, kind: "reserved", quantity: -1, balanceAfter, actorId: actor.userId } }));
+  const appointment = await tx.appointment.findUnique({ where: { id: appointmentId } });
+  await spendCredit(tx, { organizationId: actor.organizationId, memberId: pack.memberId, kind: "private", at: new Date(appointment.endTime), appointmentId, eventKey: `appointment:${appointmentId}:${pack.memberId}:debit`, locationId: pack.locationId });
+  // Compatibility display only; CreditGrant/CreditEntry is the funding authority.
+  if (pack.creditsRemaining > 0) await tx.trainingPackage.update({ where: { id: pack.id }, data: { creditsRemaining: { decrement: 1 } } });
 }
 export async function restoreTrainingPackage(tx: any, appointment: any, actor: TrainingActor) {
   tx = guardKeystonePrismaResults(tx);
@@ -118,12 +125,6 @@ export async function restoreTrainingPackage(tx: any, appointment: any, actor: T
   await lockTransactionKey(tx, `training-package:${appointment.trainingPackageId}`);
   const pack = await tx.trainingPackage.findUnique({ where: { id: appointment.trainingPackageId } });
   assertTrainingTenant(pack, actor, "Private session pack");
-  const debit = await tx.trainingCreditEntry.findFirst({ where: { organizationId: actor.organizationId, eventKey: `reserved:${appointment.id}`, trainingPackageId: pack.id } });
-  if (!debit) throw new Error("Appointment credit provenance is missing; operator review required");
-  const balanceAfter = pack.creditsRemaining + 1;
-  if (pack.status !== "active" || balanceAfter > pack.totalCredits) throw new Error("Package balance cannot be restored automatically");
-  const restoration = await tx.trainingCreditEntry.create({ data: { organizationId: actor.organizationId, trainingPackageId: pack.id, appointmentId: appointment.id, eventKey: `restored:${appointment.id}`, kind: "restored", quantity: 1, balanceAfter, actorId: actor.userId } });
-  if (restoration instanceof Error) throw restoration;
-  const updatedPackage = await tx.trainingPackage.update({ where: { id: pack.id }, data: { creditsRemaining: balanceAfter } });
-  if (updatedPackage instanceof Error) throw updatedPackage;
+  const restored = await restoreCredit(tx, actor.organizationId, `appointment:${appointment.id}:${pack.memberId}:debit`, `appointment:${appointment.id}:${pack.memberId}:restore`);
+  if (restored && pack.creditsRemaining < pack.totalCredits) await tx.trainingPackage.update({ where: { id: pack.id }, data: { creditsRemaining: { increment: 1 } } });
 }

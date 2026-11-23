@@ -527,7 +527,7 @@ export async function assertNoMemberServiceConflict(tx: any, memberId: string, o
   const minutes = (value: string) => Number(value?.slice(0, 2)) * 60 + Number(value?.slice(3));
   const duration = minutes(instance.classSchedule?.endTime) - minutes(instance.classSchedule?.startTime);
   const end = instance.endsAt || new Date(instance.date.getTime() + (Number.isFinite(duration) && duration > 0 ? duration : 60) * 60000);
-  const conflict = await tx.appointment.findFirst({ where: { organizationId, memberId, status: { in: ["scheduled", "confirmed", "checked_in"] }, startTime: { lt: end }, endTime: { gt: instance.date } }, select: { id: true } });
+  const conflict = await tx.appointment.findFirst({ where: { organizationId, OR: [{ memberId }, { attendees: { some: { memberId } } }], status: { in: ["requested", "pending_payment", "scheduled", "confirmed", "checked_in"] }, startTime: { lt: end }, endTime: { gt: instance.date } }, select: { id: true } });
   if (conflict) throw new Error("Member has an overlapping private appointment");
   const booked = await tx.classBooking.findMany({ where: { organizationId, memberId, classInstanceId: { not: instance.id }, status: "confirmed", classInstance: { isCancelled: false, date: { lt: end, gt: new Date(instance.date.getTime() - 86400000) } } }, include: { classInstance: { include: { classSchedule: true } } }, take: 1000 });
   if (booked.length >= 1000) throw new Error("Member service calendar requires review");

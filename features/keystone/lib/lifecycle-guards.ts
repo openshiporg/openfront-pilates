@@ -6,7 +6,7 @@ import { lockTransactionKey } from "../mutations/classCapacity";
  * supported alternative; the controlled workflows (reassign, cancel, close account) keep
  * ownership keys and history intact.
  */
-const LIVE_APPOINTMENT = ["scheduled", "confirmed", "checked_in"];
+const LIVE_APPOINTMENT = ["requested", "pending_payment", "scheduled", "confirmed", "checked_in"];
 const DAY_MS = 86_400_000;
 
 const minutesOf = (value: string) => { const [h, m] = String(value || "").split(":").map(Number); return h * 60 + m; };

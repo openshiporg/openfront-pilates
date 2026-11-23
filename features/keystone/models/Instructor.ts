@@ -6,6 +6,7 @@ import {
   relationship,
   checkbox,
   virtual,
+  select,
 } from "@keystone-6/core/fields";
 import { document } from "@keystone-6/fields-document";
 
@@ -103,6 +104,8 @@ export const Instructor = list({
     labelField: "displayName",
   },
   fields: {
+    level: select({ type: "string", options: ["standard", "senior", "master"], defaultValue: "standard", validation: { isRequired: true } }),
+    apparatus: json({ defaultValue: ["reformer"] }),
     organization: relationship({
       ref: "Organization.instructors",
       access: { update: () => false },

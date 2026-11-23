@@ -80,7 +80,7 @@ import { replayPaymentEvent } from './paymentWebhook';
 import { operationsWorkspace, participationWorkspace, runOperationsCommand, exportOperatingData } from './operations';
 import { refreshMyEntitlement } from './memberEntitlement';
 import { trainingWorkspaceTypeDefs, getTrainingWorkspace, recordTrainingPackage, refundTrainingPackage, saveInstructorAvailability } from './trainingWorkspace';
-import { bookAppointment, transitionAppointment, rescheduleAppointment } from './appointment';
+import { bookAppointment, transitionAppointment, rescheduleAppointment, settleAppointmentShare } from './appointment';
 import { importMemberContacts } from './portableData';
 import { retailTypeDefs, retailWorkspace, retailSaleItems, saveRetailItem, quoteRetailSale, sellRetail, returnRetail, closeRetail } from './retailLifecycle';
 import { counterPaymentTypeDefs, reconcileCounterPayment } from './counterPayments';
@@ -88,6 +88,7 @@ import { completeDropInCheckout, dropInTypeDefs, startDropInCheckout } from './d
 import { payrollTypeDefs, payrollWorkspace, exportPayrollRun, savePayRate, addPayLine, openPayrollRun, lockPayrollRun, markPayrollPaid } from './payroll';
 import { feeTypeDefs, quoteCancellation, payFee, waiveFee, refundFee, closeClass, reopenClass } from './fees';
 import { packTypeDefs, startPackCheckout, completePackCheckout, myCredits, adjustCredits } from './packs';
+import { startAppointmentCheckout, completeAppointmentCheckout } from './appointmentCheckout';
 import { roomTypeDefs, classAvailability, roomsWorkspace, joinWaitlist, leaveWaitlist, changeBookingSpot, saveRoomLayout, setSpotOutOfService, promoteWaitlistBooking } from './rooms';
 import { confirmGiftCardOrder, giftCardOptions, giftCardTypeDefs, giftCardsWorkspace, lookupGiftCard, redeemGiftCard, refundGiftCard, startGiftCardCheckout } from './giftCards';
 import { beginStaffIntent, getMyPendingStaffIntents, getStaffIntent, settleStaffIntent, staffIntentTypeDefs } from './staffIntents';
@@ -613,7 +614,7 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
         startGiftCardCheckout, confirmGiftCardOrder, redeemGiftCard, refundGiftCard,
         beginStaffIntent, settleStaffIntent, createCoachProfile,
         importMemberContacts,
-        bookAppointment, transitionAppointment, rescheduleAppointment,
+        bookAppointment, transitionAppointment, rescheduleAppointment, settleAppointmentShare,
         recordTrainingPackage, refundTrainingPackage, saveInstructorAvailability,
         reconcileStudioEntitlements, refreshMyEntitlement,
         saveStudioClassSchedule,
@@ -624,7 +625,7 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
         bookClass,
         joinWaitlist,
         startPackCheckout,
-        completePackCheckout,
+        completePackCheckout, startAppointmentCheckout, completeAppointmentCheckout,
         adjustCredits,
         payFee,
         waiveFee,

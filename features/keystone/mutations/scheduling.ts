@@ -282,7 +282,7 @@ export async function updateRoom(_root: unknown, { id, data }: { id: string; dat
       return classEnd.getTime() + cleanupBufferMs > now.getTime();
     });
     const trainingDependency = await tx.appointment.findFirst({ where: { organizationId, resourceId: id,
-      status: { in: ["scheduled", "confirmed", "checked_in"] },
+      status: { in: ["requested", "pending_payment", "scheduled", "confirmed", "checked_in"] },
       OR: [
         { resourceEndsAt: { gt: now } },
         { resourceEndsAt: null, endTime: { gt: new Date(now.getTime() - cleanupBufferMs) } },

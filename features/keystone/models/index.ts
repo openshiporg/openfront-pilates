@@ -23,6 +23,7 @@ import { ClassInstance } from './ClassInstance';
 import { Room } from './Room';
 import { InstructorAvailability } from './InstructorAvailability';
 import { Appointment } from './Appointment';
+import { SessionType, AppointmentAttendee } from './SessionType';
 import { OnboardingRun } from './OnboardingRun';
 import { RefundAttempt } from './RefundAttempt';
 import { MembershipBillingAttempt } from './MembershipBillingAttempt';
@@ -42,7 +43,7 @@ import { Fee } from './Fee';
 import { PayRate, PayLine, PayrollRun } from './Payroll';
 
 export const models = {
-  Spot, ClassPack, CreditGrant, CreditEntry, Fee, PayRate, PayLine, PayrollRun,
+  Spot, ClassPack, CreditGrant, CreditEntry, Fee, PayRate, PayLine, PayrollRun, SessionType, AppointmentAttendee,
   RetailItem, RetailSale, RetailReturn, RetailStockEntry, RetailClose, CounterPaymentAttempt, StaffIntent,
   MemberImportRecord,
   TrainingPackage, TrainingCreditEntry,

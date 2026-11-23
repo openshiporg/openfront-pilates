@@ -1120,6 +1120,163 @@ input PayLineRelateToManyForCreateInput {
   connect: [PayLineWhereUniqueInput!]
 }
 
+type SessionType {
+  id: ID!
+  organization: Organization
+  name: String
+  description: String
+  capacity: Int
+  durationMinutes: Int
+  apparatus: String
+  prices: JSON
+  splitPayment: Boolean
+  creditKind: String
+  isActive: Boolean
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input SessionTypeWhereUniqueInput {
+  id: ID
+}
+
+input SessionTypeWhereInput {
+  AND: [SessionTypeWhereInput!]
+  OR: [SessionTypeWhereInput!]
+  NOT: [SessionTypeWhereInput!]
+  id: IDFilter
+  organization: OrganizationWhereInput
+  name: StringFilter
+  description: StringFilter
+  capacity: IntFilter
+  durationMinutes: IntFilter
+  apparatus: StringFilter
+  splitPayment: BooleanFilter
+  creditKind: StringFilter
+  isActive: BooleanFilter
+  createdAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+}
+
+input SessionTypeOrderByInput {
+  id: OrderDirection
+  name: OrderDirection
+  description: OrderDirection
+  capacity: OrderDirection
+  durationMinutes: OrderDirection
+  apparatus: OrderDirection
+  splitPayment: OrderDirection
+  creditKind: OrderDirection
+  isActive: OrderDirection
+  createdAt: OrderDirection
+  updatedAt: OrderDirection
+}
+
+input SessionTypeUpdateInput {
+  organization: OrganizationRelateToOneForUpdateInput
+  name: String
+  description: String
+  capacity: Int
+  durationMinutes: Int
+  apparatus: String
+  prices: JSON
+  splitPayment: Boolean
+  creditKind: String
+  isActive: Boolean
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input SessionTypeUpdateArgs {
+  where: SessionTypeWhereUniqueInput!
+  data: SessionTypeUpdateInput!
+}
+
+input SessionTypeCreateInput {
+  organization: OrganizationRelateToOneForCreateInput
+  name: String
+  description: String
+  capacity: Int
+  durationMinutes: Int
+  apparatus: String
+  prices: JSON
+  splitPayment: Boolean
+  creditKind: String
+  isActive: Boolean
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+type AppointmentAttendee {
+  id: ID!
+  organization: Organization
+  appointment: Appointment
+  member: Member
+  amount: Int
+  status: String
+  payment: Payment
+  creditGrant: CreditGrant
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input AppointmentAttendeeWhereUniqueInput {
+  id: ID
+}
+
+input AppointmentAttendeeWhereInput {
+  AND: [AppointmentAttendeeWhereInput!]
+  OR: [AppointmentAttendeeWhereInput!]
+  NOT: [AppointmentAttendeeWhereInput!]
+  id: IDFilter
+  organization: OrganizationWhereInput
+  appointment: AppointmentWhereInput
+  member: MemberWhereInput
+  amount: IntFilter
+  status: StringFilter
+  payment: PaymentWhereInput
+  creditGrant: CreditGrantWhereInput
+  createdAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+}
+
+input AppointmentAttendeeOrderByInput {
+  id: OrderDirection
+  amount: OrderDirection
+  status: OrderDirection
+  createdAt: OrderDirection
+  updatedAt: OrderDirection
+}
+
+input AppointmentAttendeeUpdateInput {
+  organization: OrganizationRelateToOneForUpdateInput
+  appointment: AppointmentRelateToOneForUpdateInput
+  member: MemberRelateToOneForUpdateInput
+  amount: Int
+  status: String
+  payment: PaymentRelateToOneForUpdateInput
+  creditGrant: CreditGrantRelateToOneForUpdateInput
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input AppointmentAttendeeUpdateArgs {
+  where: AppointmentAttendeeWhereUniqueInput!
+  data: AppointmentAttendeeUpdateInput!
+}
+
+input AppointmentAttendeeCreateInput {
+  organization: OrganizationRelateToOneForCreateInput
+  appointment: AppointmentRelateToOneForCreateInput
+  member: MemberRelateToOneForCreateInput
+  amount: Int
+  status: String
+  payment: PaymentRelateToOneForCreateInput
+  creditGrant: CreditGrantRelateToOneForCreateInput
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
 type RetailItem {
   id: ID!
   organization: Organization
@@ -6098,6 +6255,8 @@ input SpotRelateToOneForCreateInput {
 
 type Instructor {
   id: ID!
+  level: String
+  apparatus: JSON
   organization: Organization!
   user: User
   bio: Instructor_bio_Document
@@ -6136,6 +6295,7 @@ input InstructorWhereInput {
   OR: [InstructorWhereInput!]
   NOT: [InstructorWhereInput!]
   id: IDFilter
+  level: StringFilter
   organization: OrganizationWhereInput
   user: UserWhereInput
   photo: StringFilter
@@ -6150,6 +6310,7 @@ input InstructorWhereInput {
 
 input InstructorOrderByInput {
   id: OrderDirection
+  level: OrderDirection
   photo: OrderDirection
   isActive: OrderDirection
   createdAt: OrderDirection
@@ -6157,6 +6318,8 @@ input InstructorOrderByInput {
 }
 
 input InstructorUpdateInput {
+  level: String
+  apparatus: JSON
   organization: OrganizationRelateToOneForUpdateInput
   user: UserRelateToOneForUpdateInput
   bio: JSON
@@ -6178,6 +6341,8 @@ input InstructorUpdateArgs {
 }
 
 input InstructorCreateInput {
+  level: String
+  apparatus: JSON
   organization: OrganizationRelateToOneForCreateInput
   user: UserRelateToOneForCreateInput
   bio: JSON
@@ -6560,6 +6725,10 @@ type Appointment {
   instructor: Instructor!
   location: Location!
   resource: Room
+  sessionType: SessionType
+  spot: Spot
+  attendees(where: AppointmentAttendeeWhereInput! = {}, orderBy: [AppointmentAttendeeOrderByInput!]! = [], take: Int! = 5001, skip: Int! = 0, cursor: AppointmentAttendeeWhereUniqueInput): [AppointmentAttendee!]
+  attendeesCount(where: AppointmentAttendeeWhereInput! = {}): Int
   startTime: DateTime
   endTime: DateTime
   durationMinutes: Int
@@ -6585,11 +6754,14 @@ type Appointment {
 }
 
 enum AppointmentStatusType {
+  requested
+  pending_payment
   scheduled
   confirmed
   checked_in
   completed
   cancelled
+  late_cancelled
   no_show
 }
 
@@ -6607,6 +6779,9 @@ input AppointmentWhereInput {
   instructor: InstructorWhereInput
   location: LocationWhereInput
   resource: RoomWhereInput
+  sessionType: SessionTypeWhereInput
+  spot: SpotWhereInput
+  attendees: AppointmentAttendeeManyRelationFilter
   startTime: DateTimeFilter
   endTime: DateTimeFilter
   durationMinutes: IntFilter
@@ -6629,6 +6804,12 @@ input AppointmentWhereInput {
   resourceEndsAt: DateTimeNullableFilter
   createdAt: DateTimeFilter
   updatedAt: DateTimeFilter
+}
+
+input AppointmentAttendeeManyRelationFilter {
+  every: AppointmentAttendeeWhereInput
+  some: AppointmentAttendeeWhereInput
+  none: AppointmentAttendeeWhereInput
 }
 
 input AppointmentStatusTypeNullableFilter {
@@ -6667,6 +6848,9 @@ input AppointmentUpdateInput {
   instructor: InstructorRelateToOneForUpdateInput
   location: LocationRelateToOneForUpdateInput
   resource: RoomRelateToOneForUpdateInput
+  sessionType: SessionTypeRelateToOneForUpdateInput
+  spot: SpotRelateToOneForUpdateInput
+  attendees: AppointmentAttendeeRelateToManyForUpdateInput
   startTime: DateTime
   endTime: DateTime
   durationMinutes: Int
@@ -6691,6 +6875,19 @@ input AppointmentUpdateInput {
   updatedAt: DateTime
 }
 
+input SessionTypeRelateToOneForUpdateInput {
+  create: SessionTypeCreateInput
+  connect: SessionTypeWhereUniqueInput
+  disconnect: Boolean
+}
+
+input AppointmentAttendeeRelateToManyForUpdateInput {
+  disconnect: [AppointmentAttendeeWhereUniqueInput!]
+  set: [AppointmentAttendeeWhereUniqueInput!]
+  create: [AppointmentAttendeeCreateInput!]
+  connect: [AppointmentAttendeeWhereUniqueInput!]
+}
+
 input AppointmentUpdateArgs {
   where: AppointmentWhereUniqueInput!
   data: AppointmentUpdateInput!
@@ -6702,6 +6899,9 @@ input AppointmentCreateInput {
   instructor: InstructorRelateToOneForCreateInput
   location: LocationRelateToOneForCreateInput
   resource: RoomRelateToOneForCreateInput
+  sessionType: SessionTypeRelateToOneForCreateInput
+  spot: SpotRelateToOneForCreateInput
+  attendees: AppointmentAttendeeRelateToManyForCreateInput
   startTime: DateTime
   endTime: DateTime
   durationMinutes: Int
@@ -6724,6 +6924,16 @@ input AppointmentCreateInput {
   resourceEndsAt: DateTime
   createdAt: DateTime
   updatedAt: DateTime
+}
+
+input SessionTypeRelateToOneForCreateInput {
+  create: SessionTypeCreateInput
+  connect: SessionTypeWhereUniqueInput
+}
+
+input AppointmentAttendeeRelateToManyForCreateInput {
+  create: [AppointmentAttendeeCreateInput!]
+  connect: [AppointmentAttendeeWhereUniqueInput!]
 }
 
 type OnboardingRun {
@@ -7126,6 +7336,18 @@ type Mutation {
   updatePayrollRuns(data: [PayrollRunUpdateArgs!]!): [PayrollRun]
   deletePayrollRun(where: PayrollRunWhereUniqueInput!): PayrollRun
   deletePayrollRuns(where: [PayrollRunWhereUniqueInput!]!): [PayrollRun]
+  createSessionType(data: SessionTypeCreateInput!): SessionType
+  createSessionTypes(data: [SessionTypeCreateInput!]!): [SessionType]
+  updateSessionType(where: SessionTypeWhereUniqueInput!, data: SessionTypeUpdateInput!): SessionType
+  updateSessionTypes(data: [SessionTypeUpdateArgs!]!): [SessionType]
+  deleteSessionType(where: SessionTypeWhereUniqueInput!): SessionType
+  deleteSessionTypes(where: [SessionTypeWhereUniqueInput!]!): [SessionType]
+  createAppointmentAttendee(data: AppointmentAttendeeCreateInput!): AppointmentAttendee
+  createAppointmentAttendees(data: [AppointmentAttendeeCreateInput!]!): [AppointmentAttendee]
+  updateAppointmentAttendee(where: AppointmentAttendeeWhereUniqueInput!, data: AppointmentAttendeeUpdateInput!): AppointmentAttendee
+  updateAppointmentAttendees(data: [AppointmentAttendeeUpdateArgs!]!): [AppointmentAttendee]
+  deleteAppointmentAttendee(where: AppointmentAttendeeWhereUniqueInput!): AppointmentAttendee
+  deleteAppointmentAttendees(where: [AppointmentAttendeeWhereUniqueInput!]!): [AppointmentAttendee]
   createRetailItem(data: RetailItemCreateInput!): RetailItem
   createRetailItems(data: [RetailItemCreateInput!]!): [RetailItem]
   updateRetailItem(where: RetailItemWhereUniqueInput!, data: RetailItemUpdateInput!): RetailItem
@@ -7456,6 +7678,9 @@ type Mutation {
   markPaymentRecoveryContacted(membershipId: ID!): Membership!
   getStripeBillingPortal(userId: ID!, returnUrl: String!): BillingPortalResult!
   bookAppointment(data: JSON!): JSON!
+  settleAppointmentShare(data: JSON!): JSON!
+  startAppointmentCheckout(attendeeId: ID!): JSON!
+  completeAppointmentCheckout(providerSessionId: String!): JSON!
   rescheduleAppointment(data: JSON!): JSON!
   transitionAppointment(appointmentId: ID!, status: String!, reason: String): JSON!
   recordTrainingPackage(data: JSON!): JSON!
@@ -7550,6 +7775,12 @@ type Query {
   payrollRun(where: PayrollRunWhereUniqueInput!): PayrollRun
   payrollRuns(where: PayrollRunWhereInput! = {}, orderBy: [PayrollRunOrderByInput!]! = [], take: Int! = 5001, skip: Int! = 0, cursor: PayrollRunWhereUniqueInput): [PayrollRun!]
   payrollRunsCount(where: PayrollRunWhereInput! = {}): Int
+  sessionType(where: SessionTypeWhereUniqueInput!): SessionType
+  sessionTypes(where: SessionTypeWhereInput! = {}, orderBy: [SessionTypeOrderByInput!]! = [], take: Int! = 5001, skip: Int! = 0, cursor: SessionTypeWhereUniqueInput): [SessionType!]
+  sessionTypesCount(where: SessionTypeWhereInput! = {}): Int
+  appointmentAttendee(where: AppointmentAttendeeWhereUniqueInput!): AppointmentAttendee
+  appointmentAttendees(where: AppointmentAttendeeWhereInput! = {}, orderBy: [AppointmentAttendeeOrderByInput!]! = [], take: Int! = 5001, skip: Int! = 0, cursor: AppointmentAttendeeWhereUniqueInput): [AppointmentAttendee!]
+  appointmentAttendeesCount(where: AppointmentAttendeeWhereInput! = {}): Int
   retailItem(where: RetailItemWhereUniqueInput!): RetailItem
   retailItems(where: RetailItemWhereInput! = {}, orderBy: [RetailItemOrderByInput!]! = [], take: Int! = 5001, skip: Int! = 0, cursor: RetailItemWhereUniqueInput): [RetailItem!]
   retailItemsCount(where: RetailItemWhereInput! = {}): Int

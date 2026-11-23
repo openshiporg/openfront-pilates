@@ -30,6 +30,7 @@ model Spot {
   createdAt              DateTime       @default(now())
   updatedAt              DateTime       @default(now()) @updatedAt
   from_ClassBooking_spot ClassBooking[] @relation("ClassBooking_spot")
+  from_Appointment_spot  Appointment[]  @relation("Appointment_spot")
 
   @@unique([roomId, number])
   @@index([organizationId])
@@ -61,31 +62,32 @@ model ClassPack {
 }
 
 model CreditGrant {
-  id                     String        @id @default(cuid())
-  organization           Organization  @relation("CreditGrant_organization", fields: [organizationId], references: [id])
-  organizationId         String        @map("organization")
-  member                 Member        @relation("CreditGrant_member", fields: [memberId], references: [id])
-  memberId               String        @map("member")
-  source                 String
-  sourceKey              String        @default("")
-  kind                   String        @default("group")
-  classPack              ClassPack?    @relation("CreditGrant_classPack", fields: [classPackId], references: [id])
-  classPackId            String?       @map("classPack")
-  membership             Membership?   @relation("CreditGrant_membership", fields: [membershipId], references: [id])
-  membershipId           String?       @map("membership")
-  payment                Payment?      @relation("CreditGrant_payment", fields: [paymentId], references: [id])
-  paymentId              String?       @map("payment")
-  quantity               Int
-  remaining              Int
-  validFrom              DateTime
-  expiresAt              DateTime?
-  validDays              Int?
-  status                 String        @default("active")
-  priceSnapshot          Json?         @default("{}")
-  note                   String        @default("")
-  createdAt              DateTime      @default(now())
-  updatedAt              DateTime      @default(now()) @updatedAt
-  from_CreditEntry_grant CreditEntry[] @relation("CreditEntry_grant")
+  id                                   String                @id @default(cuid())
+  organization                         Organization          @relation("CreditGrant_organization", fields: [organizationId], references: [id])
+  organizationId                       String                @map("organization")
+  member                               Member                @relation("CreditGrant_member", fields: [memberId], references: [id])
+  memberId                             String                @map("member")
+  source                               String
+  sourceKey                            String                @default("")
+  kind                                 String                @default("group")
+  classPack                            ClassPack?            @relation("CreditGrant_classPack", fields: [classPackId], references: [id])
+  classPackId                          String?               @map("classPack")
+  membership                           Membership?           @relation("CreditGrant_membership", fields: [membershipId], references: [id])
+  membershipId                         String?               @map("membership")
+  payment                              Payment?              @relation("CreditGrant_payment", fields: [paymentId], references: [id])
+  paymentId                            String?               @map("payment")
+  quantity                             Int
+  remaining                            Int
+  validFrom                            DateTime
+  expiresAt                            DateTime?
+  validDays                            Int?
+  status                               String                @default("active")
+  priceSnapshot                        Json?                 @default("{}")
+  note                                 String                @default("")
+  createdAt                            DateTime              @default(now())
+  updatedAt                            DateTime              @default(now()) @updatedAt
+  from_CreditEntry_grant               CreditEntry[]         @relation("CreditEntry_grant")
+  from_AppointmentAttendee_creditGrant AppointmentAttendee[] @relation("AppointmentAttendee_creditGrant")
 
   @@unique([organizationId, sourceKey])
   @@index([organizationId])
@@ -162,6 +164,7 @@ model Fee {
   @@index([appointmentId])
   @@index([paymentId])
   @@index([waivedById])
+  @@index([organizationId, memberId, status], map: "Fee_owed_idx")
 }
 
 model PayRate {
@@ -247,6 +250,51 @@ model PayrollRun {
 
   @@index([organizationId])
   @@index([lockedById])
+}
+
+model SessionType {
+  id                           String        @id @default(cuid())
+  organization                 Organization  @relation("SessionType_organization", fields: [organizationId], references: [id])
+  organizationId               String        @map("organization")
+  name                         String        @default("")
+  description                  String        @default("")
+  capacity                     Int           @default(1)
+  durationMinutes              Int           @default(50)
+  apparatus                    String        @default("reformer")
+  prices                       Json?         @default("{\"standard\":11000,\"senior\":13000,\"master\":16000}")
+  splitPayment                 Boolean       @default(false)
+  creditKind                   String        @default("private")
+  isActive                     Boolean       @default(true)
+  createdAt                    DateTime      @default(now())
+  updatedAt                    DateTime      @default(now()) @updatedAt
+  from_Appointment_sessionType Appointment[] @relation("Appointment_sessionType")
+
+  @@index([organizationId])
+}
+
+model AppointmentAttendee {
+  id             String       @id @default(cuid())
+  organization   Organization @relation("AppointmentAttendee_organization", fields: [organizationId], references: [id])
+  organizationId String       @map("organization")
+  appointment    Appointment  @relation("AppointmentAttendee_appointment", fields: [appointmentId], references: [id])
+  appointmentId  String       @map("appointment")
+  member         Member       @relation("AppointmentAttendee_member", fields: [memberId], references: [id])
+  memberId       String       @map("member")
+  amount         Int          @default(0)
+  status         String       @default("pending")
+  payment        Payment?     @relation("AppointmentAttendee_payment", fields: [paymentId], references: [id])
+  paymentId      String?      @map("payment")
+  creditGrant    CreditGrant? @relation("AppointmentAttendee_creditGrant", fields: [creditGrantId], references: [id])
+  creditGrantId  String?      @map("creditGrant")
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @default(now()) @updatedAt
+
+  @@unique([appointmentId, memberId])
+  @@index([organizationId])
+  @@index([appointmentId])
+  @@index([memberId])
+  @@index([paymentId])
+  @@index([creditGrantId])
 }
 
 model RetailItem {
@@ -717,6 +765,8 @@ model Organization {
   from_PayRate_organization               PayRate[]                  @relation("PayRate_organization")
   from_PayLine_organization               PayLine[]                  @relation("PayLine_organization")
   from_PayrollRun_organization            PayrollRun[]               @relation("PayrollRun_organization")
+  from_SessionType_organization           SessionType[]              @relation("SessionType_organization")
+  from_AppointmentAttendee_organization   AppointmentAttendee[]      @relation("AppointmentAttendee_organization")
   from_RetailItem_organization            RetailItem[]               @relation("RetailItem_organization")
   from_RetailSale_organization            RetailSale[]               @relation("RetailSale_organization")
   from_RetailReturn_organization          RetailReturn[]             @relation("RetailReturn_organization")
@@ -847,6 +897,7 @@ model Member {
   from_CreditGrant_member           CreditGrant[]           @relation("CreditGrant_member")
   from_CreditEntry_member           CreditEntry[]           @relation("CreditEntry_member")
   from_Fee_member                   Fee[]                   @relation("Fee_member")
+  from_AppointmentAttendee_member   AppointmentAttendee[]   @relation("AppointmentAttendee_member")
   from_MemberImportRecord_member    MemberImportRecord[]    @relation("MemberImportRecord_member")
   from_TrainingPackage_member       TrainingPackage[]       @relation("TrainingPackage_member")
   from_OperationalNotice_member     OperationalNotice[]     @relation("OperationalNotice_member")
@@ -1009,42 +1060,43 @@ model Subscription {
 }
 
 model Payment {
-  id                       String           @id @default(cuid())
-  organization             Organization     @relation("Payment_organization", fields: [organizationId], references: [id])
-  organizationId           String           @map("organization")
-  member                   Member?          @relation("Payment_member", fields: [memberId], references: [id], onDelete: Restrict)
-  memberId                 String?          @map("member")
-  subscription             Subscription?    @relation("Payment_subscription", fields: [subscriptionId], references: [id])
-  subscriptionId           String?          @map("subscription")
-  paymentProvider          PaymentProvider? @relation("Payment_paymentProvider", fields: [paymentProviderId], references: [id])
-  paymentProviderId        String?          @map("paymentProvider")
-  paymentSession           PaymentSession?  @relation("Payment_paymentSession", fields: [paymentSessionId], references: [id])
-  paymentSessionId         String?          @map("paymentSession")
-  amount                   Int
-  currencyCode             String           @default("USD")
-  status                   String           @default("pending")
-  purpose                  String?
-  method                   String?          @default("stripe")
-  recordedBy               User?            @relation("Payment_recordedBy", fields: [recordedById], references: [id])
-  recordedById             String?          @map("recordedBy")
-  paymentDate              DateTime         @default(now())
-  metadata                 Json?            @default("{}")
-  stripePaymentIntentId    String?
-  stripeChargeId           String?
-  stripeInvoiceId          String?          @unique
-  receiptNumber            String           @default("")
-  description              String           @default("")
-  refundedAt               DateTime?
-  refundAmount             Int?
-  refundReason             String           @default("")
-  refundLockUntil          DateTime?
-  refundLockToken          String           @default("")
-  refundAttempts           RefundAttempt[]  @relation("RefundAttempt_payment")
-  createdAt                DateTime         @default(now())
-  updatedAt                DateTime         @default(now()) @updatedAt
-  from_CreditGrant_payment CreditGrant[]    @relation("CreditGrant_payment")
-  from_Fee_payment         Fee[]            @relation("Fee_payment")
-  from_Appointment_payment Appointment[]    @relation("Appointment_payment")
+  id                               String                @id @default(cuid())
+  organization                     Organization          @relation("Payment_organization", fields: [organizationId], references: [id])
+  organizationId                   String                @map("organization")
+  member                           Member?               @relation("Payment_member", fields: [memberId], references: [id], onDelete: Restrict)
+  memberId                         String?               @map("member")
+  subscription                     Subscription?         @relation("Payment_subscription", fields: [subscriptionId], references: [id])
+  subscriptionId                   String?               @map("subscription")
+  paymentProvider                  PaymentProvider?      @relation("Payment_paymentProvider", fields: [paymentProviderId], references: [id])
+  paymentProviderId                String?               @map("paymentProvider")
+  paymentSession                   PaymentSession?       @relation("Payment_paymentSession", fields: [paymentSessionId], references: [id])
+  paymentSessionId                 String?               @map("paymentSession")
+  amount                           Int
+  currencyCode                     String                @default("USD")
+  status                           String                @default("pending")
+  purpose                          String?
+  method                           String?               @default("stripe")
+  recordedBy                       User?                 @relation("Payment_recordedBy", fields: [recordedById], references: [id])
+  recordedById                     String?               @map("recordedBy")
+  paymentDate                      DateTime              @default(now())
+  metadata                         Json?                 @default("{}")
+  stripePaymentIntentId            String?
+  stripeChargeId                   String?
+  stripeInvoiceId                  String?               @unique
+  receiptNumber                    String                @default("")
+  description                      String                @default("")
+  refundedAt                       DateTime?
+  refundAmount                     Int?
+  refundReason                     String                @default("")
+  refundLockUntil                  DateTime?
+  refundLockToken                  String                @default("")
+  refundAttempts                   RefundAttempt[]       @relation("RefundAttempt_payment")
+  createdAt                        DateTime              @default(now())
+  updatedAt                        DateTime              @default(now()) @updatedAt
+  from_CreditGrant_payment         CreditGrant[]         @relation("CreditGrant_payment")
+  from_Fee_payment                 Fee[]                 @relation("Fee_payment")
+  from_AppointmentAttendee_payment AppointmentAttendee[] @relation("AppointmentAttendee_payment")
+  from_Appointment_payment         Appointment[]         @relation("Appointment_payment")
 
   @@index([organizationId])
   @@index([memberId])
@@ -1396,6 +1448,8 @@ model ClassBooking {
 
 model Instructor {
   id                      String                   @id @default(cuid())
+  level                   String                   @default("standard")
+  apparatus               Json?                    @default("[\"reformer\"]")
   organization            Organization             @relation("Instructor_organization", fields: [organizationId], references: [id])
   organizationId          String                   @map("organization")
   user                    User?                    @relation("Instructor_user", fields: [userId], references: [id])
@@ -1520,6 +1574,11 @@ model Appointment {
   locationId                           String                @map("location")
   resource                             Room?                 @relation("Appointment_resource", fields: [resourceId], references: [id])
   resourceId                           String?               @map("resource")
+  sessionType                          SessionType?          @relation("Appointment_sessionType", fields: [sessionTypeId], references: [id])
+  sessionTypeId                        String?               @map("sessionType")
+  spot                                 Spot?                 @relation("Appointment_spot", fields: [spotId], references: [id])
+  spotId                               String?               @map("spot")
+  attendees                            AppointmentAttendee[] @relation("AppointmentAttendee_appointment")
   startTime                            DateTime
   endTime                              DateTime
   durationMinutes                      Int
@@ -1557,6 +1616,8 @@ model Appointment {
   @@index([instructorId])
   @@index([locationId])
   @@index([resourceId])
+  @@index([sessionTypeId])
+  @@index([spotId])
   @@index([idempotencyKey])
   @@index([paymentId])
   @@index([trainingPackageId])
@@ -1666,10 +1727,13 @@ enum InstructorAvailabilityTypeType {
 }
 
 enum AppointmentStatusType {
+  requested
+  pending_payment
   scheduled
   confirmed
   checked_in
   completed
   cancelled
+  late_cancelled
   no_show
 }

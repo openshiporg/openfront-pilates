@@ -12,7 +12,7 @@ import { compoundUniqueDb, requiredRelationshipDb } from "./tenantRelationships"
  * the fee mutations; status and money are not writable through the list API.
  */
 export const Fee = list({
-  db: { extendPrismaSchema: compoundUniqueDb("organizationId, feeKey") },
+  db: { extendPrismaSchema: (schema) => compoundUniqueDb("organizationId, feeKey")(schema).replace(/\n}$/, '\n  @@index([organizationId, memberId, status], map: "Fee_owed_idx")\n}') },
   access: {
     operation: { query: isSignedIn, create: denyAll, update: denyAll, delete: denyAll },
     filter: { query: ({ session }: any) => tenantFilter({ session }, canManageTenant({ session }, "canManageAllRecords" as any) || session?.data?.role?.canManageCheckIns ? undefined : { member: { user: { id: { equals: session?.itemId } } } }) },
