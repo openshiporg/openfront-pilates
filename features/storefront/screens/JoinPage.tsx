@@ -1,3 +1,4 @@
+import { publicSignupsAllowed } from "@/lib/public-signup";
 import Link from "next/link";
 import { getMembershipTierById, getMembershipTiers } from "@/features/storefront/lib/data/memberships";
 import { getUser } from "@/features/storefront/lib/data/user";
@@ -28,7 +29,7 @@ export default async function JoinPage({ tier, cycle: requestedCycle, checkoutEr
   const currency = (config?.currencyCode || "USD").toUpperCase();
   const existing = user?.membership && ["active", "frozen", "past-due"].includes(user.membership.status);
   const available = currency === "USD" && selected && (cycle === "annual" ? selected.annualCheckoutAvailable : selected.monthlyCheckoutAvailable);
-  const signupsAllowed = process.env.PUBLIC_MEMBER_SIGNUPS_ALLOWED === "true";
+  const signupsAllowed = publicSignupsAllowed();
   const price = selected ? formatMajorUnits(cycle === "annual" ? selected.annualPrice : selected.monthlyPrice, currency) : null;
   const per = cycle === "annual" ? "year" : "month";
   const contactHref = contactPath("membership", selected ? joinPath(selected.id, safeReturnTo, cycle) : "/join");

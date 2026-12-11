@@ -1,3 +1,4 @@
+import { publicSignupsAllowed } from "@/lib/public-signup";
 import LoginPage from "@/features/storefront/screens/LoginPage";
 import { accountMetadata } from "@/features/storefront/lib/account-metadata";
 import { safeStorefrontReturnPath } from "@/features/storefront/lib/return-path";
@@ -15,7 +16,7 @@ export default async function Page(props: {
   return (
     <LoginPage
       redirectTo={safeStorefrontReturnPath(returnTo)}
-      allowSignup={process.env.PUBLIC_MEMBER_SIGNUPS_ALLOWED === "true"}
+      allowSignup={publicSignupsAllowed()}
       showHeading
       terms={terms?.acceptanceRequired ? { policyId: terms.policyId, version: terms.version } : null}
     />

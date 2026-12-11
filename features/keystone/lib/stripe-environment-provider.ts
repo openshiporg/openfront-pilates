@@ -1,21 +1,23 @@
 /**
- * Explicit deployment activation avoids changing the seeded provider record.
+ * The Stripe provider record that onboarding creates takes its credentials from the environment,
+ * so it counts as installed whenever STRIPE_SECRET_KEY is set: adding the key to a running studio
+ * turns card payments on with no second switch and no database edit.
  *
  * Two admissions: `installedPaymentProviderWhere` admits NEW charges (checkout, counter card
- * sales, plan changes) and is off only when STRIPE_ENABLED=false for the environment-backed provider.
- * `reconciliationPaymentProviderWhere` admits verification and reconciliation of obligations
- * that already exist at the provider (signed webhooks, refunds, subscription status), which
- * must keep working after new checkout is switched off while its credentials remain.
+ * sales, plan changes) and is off when STRIPE_ENABLED=false. `reconciliationPaymentProviderWhere`
+ * admits verification and reconciliation of obligations that already exist at the provider
+ * (signed webhooks, refunds, subscription status), which must keep working after new checkout is
+ * switched off while its credentials remain.
  */
 function environmentProviderWhere(requireNewCharges: boolean) {
-  const organizationId = process.env.STOREFRONT_ORGANIZATION_ID;
-  if (process.env.STRIPE_USE_ENVIRONMENT_PROVIDER !== 'true' || (requireNewCharges && !newPaymentChargesEnabled()) ||
-      !organizationId || !process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET) {
+  if (!process.env.STRIPE_SECRET_KEY?.trim() || (requireNewCharges && !newPaymentChargesEnabled())) {
     return { isInstalled: { equals: true } };
   }
+  // With several organizations in one database, only the storefront's own uses the environment key.
+  const organizationId = process.env.STOREFRONT_ORGANIZATION_ID?.trim();
   return { OR: [
     { isInstalled: { equals: true } },
-    { code: { equals: 'pp_stripe' }, adapterKey: { equals: 'stripe' }, organization: { id: { equals: organizationId } } },
+    { code: { equals: 'pp_stripe' }, adapterKey: { equals: 'stripe' }, ...(organizationId ? { organization: { id: { equals: organizationId } } } : {}) },
   ] };
 }
 

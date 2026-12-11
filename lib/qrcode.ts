@@ -6,10 +6,13 @@ const QR_CLOCK_SKEW_SECONDS = 5
 
 function qrSecret() {
   const secret = process.env.QR_CODE_SECRET?.trim()
-  if (!secret || secret.length < 32) {
-    throw new Error("QR_CODE_SECRET must be configured with at least 32 characters.")
+  if (secret && secret.length >= 32) return secret
+  // No separate setting needed: check-in codes are signed with a key derived from the session secret.
+  const session = process.env.SESSION_SECRET?.trim()
+  if (!session || session.length < 32) {
+    throw new Error("SESSION_SECRET must be configured with at least 32 characters.")
   }
-  return secret
+  return crypto.createHmac("sha256", session).update("member-check-in-code").digest("hex")
 }
 
 export interface QRCodeData {

@@ -3,6 +3,8 @@ import { budgetKey, consumeAuthAttempt, normalizeAuthIdentity } from "../../../l
 import { isKnownSource, requestClientSource } from "../../../lib/clientSource";
 import { guardKeystonePrismaResults } from "../lib/prisma-result";
 import { ensureBoundedMemberRole } from "./memberRole";
+import { publicSignupsAllowed } from "../../../lib/public-signup";
+import { configuredStorefrontOrganization } from "../queries/publicStudio";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -16,7 +18,7 @@ export async function registerMember(
   args: { data: { email: string; password: string; name: string; phone?: string | null } },
   context: any,
 ) {
-  if (process.env.PUBLIC_MEMBER_SIGNUPS_ALLOWED !== "true") {
+  if (!publicSignupsAllowed()) {
     throw signupError("SIGNUP_UNAVAILABLE", "Public signup is not enabled");
   }
 
@@ -36,12 +38,11 @@ export async function registerMember(
     throw signupError("RATE_LIMITED", "Too many signup attempts. Try again later");
   }
 
-  const organizationId = process.env.PUBLIC_MEMBER_SIGNUP_ORGANIZATION_ID?.trim();
-  if (!organizationId) throw signupError("SIGNUP_UNAVAILABLE", "Public signup is not available");
-  const storefrontOrganizationId = process.env.STOREFRONT_ORGANIZATION_ID?.trim();
-  if (!storefrontOrganizationId || storefrontOrganizationId !== organizationId) {
-    throw signupError("SIGNUP_UNAVAILABLE", "Public signup is not available");
-  }
+  // New accounts join the studio this storefront serves: the one organization, or the one named
+  // by STOREFRONT_ORGANIZATION_ID when the database holds several.
+  const storefront = await configuredStorefrontOrganization(context);
+  if (!storefront?.salesOpen) throw signupError("SIGNUP_UNAVAILABLE", "Public signup is not available");
+  const organizationId = storefront.id;
 
   return context.transaction(async (transactionContext: any) => {
     const prisma = guardKeystonePrismaResults(transactionContext.prisma);
