@@ -1,4 +1,4 @@
-import { s3ForcePathStyle } from "./lib/s3-storage";
+import { storageConfig } from "./lib/storage";
 import { createAuth } from "@keystone-6/auth";
 import { config } from "@keystone-6/core";
 import "dotenv/config";
@@ -58,20 +58,9 @@ function capabilityWarnings() {
   if ((!missing("STRIPE_SECRET_KEY") || process.env.MAIL_ENABLED === "true") && missing("NEXTAUTH_URL")) warnings.push("NEXTAUTH_URL (the public site origin) is required for payment returns and email links");
   if ((process.env.KIOSK_API_TOKEN || process.env.KIOSK_ORGANIZATION_ID) && (missing("KIOSK_API_TOKEN", 32) || missing("KIOSK_ORGANIZATION_ID"))) warnings.push("Kiosk needs both KIOSK_API_TOKEN (32+ characters) and KIOSK_ORGANIZATION_ID; kiosk is unavailable");
   if ((process.env.DISCOVERY_API_KEY || process.env.DISCOVERY_ORGANIZATION_ID || process.env.DISCOVERY_API_SCOPES) && (missing("DISCOVERY_API_KEY", 32) || missing("DISCOVERY_ORGANIZATION_ID") || missing("DISCOVERY_API_SCOPES"))) warnings.push("Partner discovery is partly configured; it stays unavailable");
-  if (missing("QR_CODE_SECRET", 32)) warnings.push("QR_CODE_SECRET is not set; member check-in codes are unavailable");
-  if (process.env.PUBLIC_MEMBER_SIGNUPS_ALLOWED === "true" && (missing("PUBLIC_MEMBER_SIGNUP_ORGANIZATION_ID") || missing("STOREFRONT_ORGANIZATION_ID"))) warnings.push("Public member signup needs PUBLIC_MEMBER_SIGNUP_ORGANIZATION_ID and STOREFRONT_ORGANIZATION_ID; signup is unavailable");
   return warnings;
 }
 if (strictConfig) for (const warning of capabilityWarnings()) console.warn(`[studio config] ${warning}`);
-
-const bucketName = process.env.S3_BUCKET_NAME || (strictConfig ? "" : "keystone-test");
-const region = process.env.S3_REGION || (strictConfig ? "" : "ap-southeast-2");
-const accessKeyId = process.env.S3_ACCESS_KEY_ID || (strictConfig ? "" : "keystone");
-const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY || (strictConfig ? "" : "keystone");
-const endpoint = process.env.S3_ENDPOINT || (strictConfig ? "" : "https://sfo3.digitaloceanspaces.com");
-if (strictConfig && (!bucketName || !region || !accessKeyId || !secretAccessKey || !endpoint)) {
-  throw new Error("S3 storage configuration is incomplete in strict mode.");
-}
 
 const { withAuth } = createAuth({
   listKey: "User",
@@ -171,19 +160,8 @@ export default withAuth(
       extendPrismaClient: throwKeystonePrismaErrors,
     },
     lists: withGraphqlListMaxTake(models),
-    storage: {
-      my_images: {
-        kind: "s3",
-        type: "image",
-        bucketName,
-        region,
-        accessKeyId,
-        secretAccessKey,
-        endpoint,
-        signed: { expiry: 5000 },
-        forcePathStyle: s3ForcePathStyle(endpoint),
-      },
-    },
+    // A bucket when one is configured; otherwise the server's own disk (UPLOAD_DIR).
+    storage: storageConfig(),
     ui: {
       isAccessAllowed: ({ session }) => permissions.canAccessDashboard({ session }),
     },
