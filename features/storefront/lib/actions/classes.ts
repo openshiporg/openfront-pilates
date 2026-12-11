@@ -1,5 +1,6 @@
 "use server";
 
+import { publicSignupsAllowed } from "@/lib/public-signup";
 import { gql } from "graphql-request";
 import { studioClient } from "@/features/storefront/lib/config";
 import { getAuthHeaders } from "@/features/storefront/lib/data/cookies";
@@ -28,6 +29,8 @@ export type BookClassResult =
         | "ALREADY_BOOKED"
         | "SCHEDULE_CONFLICT"
         | "PARTICIPATION_REQUIRED"
+        | "SPOT_TAKEN"
+        | "FEE_OWED"
         | "BOOKING_UNAVAILABLE";
       error: string;
       actionHref?: string;
@@ -43,16 +46,26 @@ function bookingFailure(message: string, classInstanceId: string): BookClassResu
       code: "AUTH_REQUIRED",
       error: "Sign in to continue with this class booking.",
       actionHref: accountSignInPath(returnTo),
-      actionLabel: process.env.PUBLIC_MEMBER_SIGNUPS_ALLOWED === "true" ? "Sign in or create account" : "Sign in",
+      actionLabel: publicSignupsAllowed() ? "Sign in or create account" : "Sign in",
     };
   }
-  if (normalized.includes("no member profile") || normalized.includes("member not linked")) {
+  if (normalized.includes("choose another") || normalized.includes("no machine is free") || normalized.includes("join the waitlist instead")) {
+    return { success: false, code: "SPOT_TAKEN", error: message };
+  }
+  if (normalized.includes("fee owed")) {
+    return { success: false, code: "FEE_OWED", error: "You have a fee owed. Pay it before booking.", actionHref: "/account/credits", actionLabel: "Pay the fee" };
+  }
+  if (normalized.includes("buy a class pack")) {
+    return { success: false, code: "CREDITS_REQUIRED", error: "You need a class pack, intro offer or membership to book this class.", actionHref: "/pricing", actionLabel: "See prices" };
+  }
+  if (normalized.includes("needs a completed intro class") || normalized.includes("classes open for booking") || normalized.includes("your plan allows") || normalized.includes("off-peak membership") || normalized.includes("membership payment failed")) {
+    return { success: false, code: "BOOKING_UNAVAILABLE", error: message };
+  }
+  if (normalized.includes("sign in as a client") || normalized.includes("no member profile") || normalized.includes("member not linked")) {
     return {
       success: false,
       code: "MEMBER_REQUIRED",
-      error: "Choose a membership to finish your member profile, then return to this class.",
-      actionHref: joinPath(null, returnTo),
-      actionLabel: "Choose membership",
+      error: "This account has no client profile. Ask the front desk to set one up.",
     };
   }
   if (normalized.includes("no active membership")) {
@@ -68,9 +81,9 @@ function bookingFailure(message: string, classInstanceId: string): BookClassResu
     return {
       success: false,
       code: "CREDITS_REQUIRED",
-      error: "No eligible class credits are available for this session’s date.",
-      actionHref: "/account/membership",
-      actionLabel: "Review membership",
+      error: "No class credits are left for this class’s date.",
+      actionHref: "/pricing",
+      actionLabel: "Buy credits",
     };
   }
   if (normalized.includes("already has an active booking")) {
@@ -148,80 +161,28 @@ function bookingFailure(message: string, classInstanceId: string): BookClassResu
 }
 
 /**
- * Book a class instance for the authenticated user.
- * Looks up the Member record via User.id first (Member → user relation).
+ * Book a class instance for the signed-in client, on the machine they picked when the class has
+ * numbered machines. The server decides what pays for it: a membership allowance or a pack credit.
  */
-export async function bookClass(classInstanceId: string, spotId: string | null = null): Promise<BookClassResult> {
+export async function bookClass(classInstanceId: string, spotId: string | null = null, requestKey: string | null = null): Promise<BookClassResult> {
   try {
     const headers = await getAuthHeaders();
     if (!Object.keys(headers).length) {
       return bookingFailure("Authentication required", classInstanceId);
     }
 
-    // Resolve User.id from session
-    const { authenticatedItem } = await studioClient.request<any>(
-      gql`query {
-        authenticatedItem {
-          ... on User {
-            id
-            organization { id }
-            membership {
-              status
-              classCreditsRemaining
-              tier { classCreditsPerMonth }
-            }
-          }
-        }
-      }`,
-      {},
-      headers
-    );
-    const userId: string | undefined = authenticatedItem?.id;
-    const organizationId: string | undefined = authenticatedItem?.organization?.id;
-    if (!userId || !organizationId) return bookingFailure("Session expired", classInstanceId);
-    const membership = authenticatedItem?.membership;
-    if (!membership || membership.status !== "active") {
-      if (membership && ["frozen", "past-due"].includes(membership.status)) {
-        return { success: false, code: "MEMBERSHIP_REQUIRED", error: "Your membership needs attention before this session can be booked.", actionHref: "/account/membership", actionLabel: "Review your membership" };
-      }
-      return bookingFailure("No active membership found", classInstanceId);
-    }
-    // The domain mutation refreshes service-month credits for the session date.
-    // A cached balance or today’s tier must not reject a valid booking here.
-
-    // Look up Member record for this user
-    const memberResult = await studioClient.request<{ members: Array<{ id: string }> }>(
-      gql`
-        query BookingMember($userId: ID!, $organizationId: ID!) {
-          members(
-            where: {
-              AND: [
-                { user: { id: { equals: $userId } } }
-                { organization: { id: { equals: $organizationId } } }
-              ]
-            }
-            take: 1
-          ) { id }
-        }
-      `,
-      { userId, organizationId },
-      headers,
-    );
-    const memberId = memberResult.members[0]?.id;
-    if (!memberId) return bookingFailure("No member profile found", classInstanceId);
-
     // Call the bookClass mutation
     const result = await studioClient.request<any>(
       gql`
-        mutation BookClass($classInstanceId: ID!, $memberId: ID!, $spotId: ID) {
-          bookClass(classInstanceId: $classInstanceId, memberId: $memberId, spotId: $spotId) {
+        mutation BookClass($classInstanceId: ID!, $spotId: ID, $idempotencyKey: String) {
+          bookClass(classInstanceId: $classInstanceId, spotId: $spotId, idempotencyKey: $idempotencyKey) {
             booking { id status waitlistPosition }
             spot { id number label }
             creditsRemaining
           }
         }
       `,
-      { classInstanceId, memberId, spotId },
+      { classInstanceId, spotId, idempotencyKey: requestKey },
       headers
     );
 

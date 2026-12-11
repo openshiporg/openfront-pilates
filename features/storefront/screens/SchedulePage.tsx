@@ -1,3 +1,5 @@
+import { getMyCredits } from "@/features/storefront/lib/data/packs";
+import { publicSignupsAllowed } from "@/lib/public-signup";
 import { Suspense } from "react";
 import { Metadata } from "next";
 import WeeklySchedule from "@/features/storefront/modules/classes/components/weekly-schedule";
@@ -55,14 +57,15 @@ export async function SchedulePage({ searchParams = {} }: { searchParams?: Recor
   // The member's own bookings across the same 14-day window, plus a day of margin.
   const bookingHorizon = new Date();
   bookingHorizon.setTime(bookingHorizon.getTime() + 15 * 86_400_000);
-  const [upcoming, participation] = user?.id && user.organization?.id
-    ? await Promise.all([getUpcomingBookingsBefore(bookingHorizon.toISOString()).catch(() => []), getParticipationStatus()])
-    : [[], null];
+  const [upcoming, participation, credits] = user?.id && user.organization?.id
+    ? await Promise.all([getUpcomingBookingsBefore(bookingHorizon.toISOString()).catch(() => []), getParticipationStatus(), getMyCredits()])
+    : [[], null, null];
   const terms = config?.participationTerms;
   const viewer: BookingViewer = {
     signedIn: Boolean(user),
     membership: membershipStatus === "active" ? "active" : membershipStatus === "frozen" || membershipStatus === "past-due" ? "attention" : "none",
-    signupsAllowed: process.env.PUBLIC_MEMBER_SIGNUPS_ALLOWED === "true",
+    signupsAllowed: publicSignupsAllowed(),
+    packCredits: credits?.balances?.group?.unlimited ? 999 : credits?.balances?.group?.remaining ?? 0,
     dropInPrice: config?.salesOpen === false ? 0 : config?.dropInPrice ?? 0,
     lateCancelHours: Number(config?.lateCancelHours) || 0,
     dropInError: param(searchParams.dropInError, 300) || null,

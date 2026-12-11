@@ -1514,3 +1514,27 @@ html:not(.dark) body:has(.sf-root) { background: #f9f9fa; }
   .sf-inset-track .sf-dates > :is(a, button):not([aria-current]):hover > strong { color: var(--sf-accent); }
   @media (min-width: 1024px) { .sf-inset-track.sf-dates-track { width: 100%; } }
 }
+
+/* Room map in the booking sheet: one cell per machine, placed as the studio drew the room. */
+@layer components {
+  .sf-roommap { display: grid; gap: 6px; border: 1px solid var(--sf-line); border-radius: var(--sf-r); padding: 10px; background: var(--sf-surface); }
+  .sf-spot {
+    display: grid; min-width: 0; aspect-ratio: 1; place-items: center; border: 1.5px solid var(--sf-line-strong); border-radius: 10px;
+    background: var(--sf-raised); color: var(--sf-ink); font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer;
+  }
+  .sf-spot:hover:not(:disabled) { border-color: var(--sf-ink); }
+  .sf-spot[aria-pressed="true"] { border-color: var(--sf-accent-fill); background: var(--sf-accent-fill); color: #fff; }
+  .sf-spot[data-state="taken"] { background: var(--sf-line-strong); border-color: transparent; color: var(--sf-ink-3); cursor: not-allowed; }
+  .sf-spot[data-state="out_of_service"] { background: transparent; border-style: dashed; color: var(--sf-ink-3); text-decoration: line-through; cursor: not-allowed; }
+  .sf-spot[data-state="yours"] { border-color: var(--sf-ok); background: var(--sf-ok-soft); color: var(--sf-ok); cursor: default; }
+  .sf-roommark { display: grid; place-items: center; color: var(--sf-ink-3); font-size: 0.625rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .sf-roomkey { display: flex; flex-wrap: wrap; gap: 14px; color: var(--sf-ink-3); font-size: 0.8125rem; }
+  .sf-roomkey span { display: inline-flex; align-items: center; gap: 6px; }
+  .sf-roomkey span::before { content: ""; width: 12px; height: 12px; border: 1.5px solid var(--sf-line-strong); border-radius: 4px; background: var(--sf-raised); }
+  .sf-roomkey span[data-state="taken"]::before { background: var(--sf-line-strong); border-color: transparent; }
+  .sf-roomkey span[data-state="out_of_service"]::before { background: transparent; border-style: dashed; }
+  .sf-roomkey span[data-state="yours"]::before { border-color: var(--sf-ok); background: var(--sf-ok-soft); }
+  .sf-booking[data-plain] { grid-template-columns: minmax(0, 1fr); }
+  .sf-booking[data-plain] .sf-booking-side { grid-column: auto; }
+  @media (min-width: 760px) { .sf-booking[data-plain] { grid-template-columns: minmax(0, 1fr) auto; } }
+}

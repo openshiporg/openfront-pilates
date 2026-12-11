@@ -23,6 +23,9 @@ export async function MembershipsPage({ searchParams }: { searchParams?: Promise
         <PageHead title="Memberships" aside={<ArrowLink href={contactPath("membership", "/memberships")} size="sm">Membership questions</ArrowLink>} />
         <div className="sf-stack" data-gap="lg">
           <MembershipTiers after={after} />
+          <Banner title="Intro offers and class packs" action={<ArrowLink href="/pricing" size="sm">See prices</ArrowLink>}>
+            Prefer to pay as you go? Buy a pack of classes and book any machine with a credit.
+          </Banner>
           {dropInPrice ? (
             <Banner
               title={`Drop in for $${(dropInPrice / 100).toFixed(dropInPrice % 100 ? 2 : 0)}`}

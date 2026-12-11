@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { bookClass } from "@/features/storefront/lib/actions/classes";
+import { changeSpotAction, loadClassAvailability, type ClassAvailability } from "@/features/storefront/lib/actions/packs";
 import { redirectToDropInCheckout } from "@/features/storefront/lib/actions/drop-in";
 import { acceptParticipationTermsAction } from "@/features/storefront/lib/actions/participation";
 import { contactPath } from "@/features/storefront/lib/contact-config";
@@ -22,6 +23,8 @@ export type BookingViewer = {
   signedIn: boolean;
   membership: "active" | "attention" | "none";
   signupsAllowed: boolean;
+  /** Class credits from packs or an intro offer that can pay for a group class. */
+  packCredits?: number;
   /** Club's online drop-in price in cents; 0 when drop-ins are arranged by the front desk. */
   dropInPrice?: number;
   /** Hours before class inside which a member's cancel forfeits the credit; 0 when the club has no window. */
@@ -74,18 +77,29 @@ export default function ClassBookingModal({
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsError, setTermsError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [room, setRoom] = useState<ClassAvailability | null>(null);
+  const [spotId, setSpotId] = useState<string | null>(null);
+  // One key for this open dialog: if the answer to a booking is lost, pressing Book again returns that booking.
+  const [requestKey] = useState(() => crypto.randomUUID());
   const router = useRouter();
+  const reloadRoom = () => loadClassAvailability(classData.id).then(setRoom);
+  useEffect(() => {
+    let live = true;
+    loadClassAvailability(classData.id).then((value) => { if (live) setRoom(value); });
+    return () => { live = false; };
+  }, [classData.id]);
   const returnTo = bookingReturnPath(classData.id);
 
   const handleBook = () => {
     startTransition(async () => {
-      const res = await bookClass(classData.id);
+      const res = await bookClass(classData.id, spotId, requestKey);
+      if (!res.success && res.code === "SPOT_TAKEN") { setSpotId(null); await reloadRoom(); }
       if (res.success) {
         const waitlist = res.status === "waitlisted";
         setResult({
           success: true,
           waitlist,
-          title: waitlist ? `On the waitlist${res.waitlistPosition ? ` · position ${res.waitlistPosition}` : ""}` : "Booked",
+          title: waitlist ? `On the waitlist${res.waitlistPosition ? ` · position ${res.waitlistPosition}` : ""}` : res.spotLabel ? `Booked · ${res.spotLabel}` : "Booked",
           message: waitlist
             ? "Not a confirmed space yet."
             : isUnlimitedCredits(res.creditsRemaining) ? "Unlimited classes on your plan." : `${formatClassCreditsLeft(res.creditsRemaining) ?? "Booking confirmed"}.`,
@@ -103,6 +117,17 @@ export default function ClassBookingModal({
     });
   };
 
+  const handleChangeSpot = () => {
+    const bookingId = room?.mine?.bookingId;
+    if (!bookingId || !spotId) return;
+    startTransition(async () => {
+      const res = await changeSpotAction(bookingId, spotId);
+      await reloadRoom();
+      setSpotId(null);
+      setResult(res.success ? { success: true, waitlist: false, title: "Machine changed", message: "Your booking is on the new machine." } : { success: false, message: res.error });
+    });
+  };
+
   const handleAcceptTerms = (policyId: string) => {
     startTransition(async () => {
       const accepted = await acceptParticipationTermsAction(policyId);
@@ -117,7 +142,14 @@ export default function ClassBookingModal({
     onClose();
   };
 
-  const isFull = classData.spots <= 0;
+  const hasMap = room?.capacityMode === "pick_a_spot" && Boolean(room.room) && room.spots.length > 0;
+  const isFull = room ? room.spotsRemaining <= 0 : classData.spots <= 0;
+  const hasCredits = (viewer?.packCredits ?? 0) > 0;
+  const picked = room?.spots.find((spot) => spot.id === spotId) ?? null;
+  const mySpot = room?.spots.find((spot) => spot.state === "yours") ?? null;
+  const roomMap = hasMap && room?.room ? (
+    <RoomMap room={room} selected={spotId} onSelect={setSpotId} disabled={isPending} />
+  ) : null;
   const isBookable = classData.isBookable !== false;
   const level = difficultyLabel(classData.difficulty);
   const when = [classData.date, classData.time].filter(Boolean).join(" · ");
@@ -127,7 +159,7 @@ export default function ClassBookingModal({
   const canDropIn = Boolean(dropInPrice) && isBookable && classData.spots > 0;
   const existing = viewer?.bookings?.[classData.id];
   const needsTerms = Boolean(viewer?.participation && !viewer.participation.accepted && !termsAccepted);
-  const step = !viewer || result ? "book" : existing ? "booked" : !viewer.signedIn ? "account" : viewer.membership === "none" ? (needsTerms && canDropIn ? "terms" : "membership") : viewer.membership === "attention" ? "attention" : needsTerms ? "terms" : "book";
+  const step = !viewer || result ? "book" : existing ? "booked" : !viewer.signedIn ? "account" : viewer.membership === "none" && !hasCredits ? (needsTerms && canDropIn ? "terms" : "membership") : viewer.membership === "attention" && !hasCredits ? "attention" : needsTerms ? "terms" : "book";
 
   return (
     <Sheet
@@ -152,11 +184,17 @@ export default function ClassBookingModal({
             tone={existing.status === "waitlisted" ? "warn" : "ok"}
             title={existing.status === "waitlisted" ? `You’re on the waitlist${existing.waitlistPosition ? ` · position ${existing.waitlistPosition}` : ""}` : "You’re booked for this class"}
           >
-            {existing.status === "waitlisted" ? "If a place opens, it’s offered in waitlist order while your membership and credits still allow it. Leave the waitlist from your bookings." : "Cancel from your bookings if you can’t make it."}
+            {existing.status === "waitlisted" ? "If a place opens, it’s offered in waitlist order while your membership and credits still allow it. Leave the waitlist from your bookings." : mySpot ? `You’re on ${mySpot.label}. Pick a free machine to move, or cancel from your bookings if you can’t make it.` : "Cancel from your bookings if you can’t make it."}
           </Banner>
+          {existing.status === "confirmed" ? roomMap : null}
           <div className="sf-sheet-actions">
-            <button type="button" className="sf-btn" data-variant="secondary" onClick={handleClose}>Close</button>
-            <Link href="/account/bookings" className="sf-btn" data-variant="accent">Your bookings</Link>
+            {existing.status === "confirmed" && picked ? (
+              <button type="button" className="sf-btn" data-variant="accent" onClick={handleChangeSpot} disabled={isPending}>
+                {isPending ? <Loader2 className="sf-spin" aria-hidden="true" /> : null}
+                {isPending ? "Moving…" : `Move to ${picked.label}`}
+              </button>
+            ) : <button type="button" className="sf-btn" data-variant="secondary" onClick={handleClose}>Close</button>}
+            <Link href="/account/bookings" className="sf-btn" data-variant={picked ? "secondary" : "accent"}>Your bookings</Link>
           </div>
         </>
       ) : step === "account" ? (
@@ -241,12 +279,14 @@ export default function ClassBookingModal({
             </div>
           ) : (
             <>
+            {isBookable && !isFull ? roomMap : null}
+            {isBookable && !isFull && viewer?.membership !== "active" && hasCredits ? <p className="sf-meta">Uses one class credit · {viewer?.packCredits} left</p> : null}
             {isBookable && !isFull && viewer?.lateCancelHours ? <p className="sf-meta">Can’t make it? Cancel at least {viewer.lateCancelHours} hours before class to keep your credit.</p> : null}
             <div className="sf-sheet-actions">
               <button type="button" className="sf-btn" data-variant="secondary" onClick={handleClose} disabled={isPending}>Cancel</button>
-              <button type="button" className="sf-btn" data-variant="accent" onClick={handleBook} disabled={isPending || !isBookable}>
+              <button type="button" className="sf-btn" data-variant="accent" onClick={handleBook} disabled={isPending || !isBookable || (hasMap && !isFull && !picked)}>
                 {isPending ? <Loader2 className="sf-spin" aria-hidden="true" /> : null}
-                {!isBookable ? "Unavailable" : isPending ? (isFull ? "Joining…" : "Booking…") : isFull ? "Join waitlist" : "Confirm booking"}
+                {!isBookable ? "Unavailable" : isPending ? (isFull ? "Joining…" : "Booking…") : isFull ? "Join waitlist" : hasMap ? (picked ? `Book ${picked.label}` : "Pick a machine") : "Confirm booking"}
               </button>
             </div>
             </>
@@ -264,5 +304,43 @@ function DropInSubmit({ label }: { label: string }) {
       {pending ? <Loader2 className="sf-spin" aria-hidden="true" /> : null}
       {pending ? "Opening checkout…" : label}
     </button>
+  );
+}
+
+/** The room as the studio laid it out. Taken machines never say who has them. */
+function RoomMap({ room, selected, onSelect, disabled }: { room: ClassAvailability; selected: string | null; onSelect: (id: string | null) => void; disabled?: boolean }) {
+  const layout = room.room!.layout;
+  const free = room.spots.filter((spot) => spot.state === "free").length;
+  return (
+    <div className="sf-stack" data-gap="sm">
+      <div className="sf-row" data-between>
+        <strong>{room.room!.name}</strong>
+        <span className="sf-meta">{free} of {room.capacity} free</span>
+      </div>
+      <div className="sf-roommap" role="group" aria-label={`Machines in ${room.room!.name}`} style={{ gridTemplateColumns: `repeat(${layout.width}, minmax(0, 1fr))` }}>
+        {layout.instructor ? <span className="sf-roommark" style={{ gridColumn: layout.instructor.x + 1, gridRow: layout.instructor.y + 1 }}>Teacher</span> : null}
+        {layout.door ? <span className="sf-roommark" style={{ gridColumn: layout.door.x + 1, gridRow: layout.door.y + 1 }}>Door</span> : null}
+        {room.spots.map((spot) => {
+          const label = spot.state === "free" ? "free" : spot.state === "yours" ? "yours" : spot.state === "taken" ? "taken" : "out of service";
+          return (
+            <button
+              key={spot.id}
+              type="button"
+              className="sf-spot"
+              data-state={spot.state}
+              aria-pressed={selected === spot.id}
+              aria-label={`${spot.label}, ${spot.apparatus}, ${label}`}
+              title={`${spot.label} · ${label}`}
+              disabled={disabled || spot.state !== "free"}
+              onClick={() => onSelect(selected === spot.id ? null : spot.id)}
+              style={{ gridColumn: spot.x + 1, gridRow: spot.y + 1 }}
+            >
+              {spot.number}
+            </button>
+          );
+        })}
+      </div>
+      <p className="sf-roomkey"><span data-state="free">Free</span><span data-state="taken">Taken</span><span data-state="out_of_service">Out of service</span>{room.mine?.spotId ? <span data-state="yours">Yours</span> : null}</p>
+    </div>
   );
 }

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const BASE_NAV = [
   { href: "/account", label: "Overview", exact: true },
   { href: "/account/bookings", label: "Bookings" },
+  { href: "/account/credits", label: "Credits" },
   { href: "/account/membership", label: "Membership" },
   { href: "/account/profile", label: "Profile" },
   { href: "/account/participation", label: "Participation" },

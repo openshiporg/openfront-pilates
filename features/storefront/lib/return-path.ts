@@ -11,6 +11,7 @@ const STOREFRONT_RETURN_ROOTS = [
   "/classes",
   "/instructors",
   "/memberships",
+  "/pricing",
   "/gift-cards",
 ] as const;
 

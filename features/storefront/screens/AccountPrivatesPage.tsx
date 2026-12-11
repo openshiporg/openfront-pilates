@@ -4,6 +4,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarClock, ClipboardList, Dumbbell } from "lucide-react";
 import { getUser } from "../lib/data/user";
+import { getStorefrontConfig } from "../lib/data/studio-settings";
+import { redirectToAppointmentCheckout } from "../lib/actions/packs";
+import { formatMinorUnits } from "@/features/platform/lib/currency";
 import { loadTrainingWorkspace, trainingAction } from "@/features/platform/privates/actions/privates";
 import { SfDateTime, SfSelect } from "../modules/common/controls";
 import SubmitButton from "../modules/common/submit-button";
@@ -74,12 +77,15 @@ export default async function AccountPrivatesPage({ searchParams }: { searchPara
   const params = await searchParams;
   const parsedSkip = Number(params.skip || 0);
   const skip = Number.isFinite(parsedSkip) ? Math.max(0, Math.trunc(parsedSkip)) : 0;
-  const [data, retry] = await Promise.all([loadTrainingWorkspace({ skip }), loadRetryIntent(params.intent, "training")]);
+  const [data, retry, config] = await Promise.all([loadTrainingWorkspace({ skip }), loadRetryIntent(params.intent, "training"), getStorefrontConfig()]);
+  const currency = config?.currencyCode || "USD";
+  const now = new Date().getTime();
+  // A share of a paid private or duet that this client still has to pay by card.
+  const payable = (row: any) => row.myShare?.status === "pending" && row.status === "pending_payment" && row.myShare.amount >= 50 && Date.parse(row.startTime) > now;
   // This is always the customer's workspace, including when their role also has staff permissions.
   const own = (rows: any[]) => rows.filter(row => data.memberId && row.memberId === data.memberId);
   const packages = own(data.packages || []);
-  const now = new Date().getTime();
-  const appointments = own(data.appointments || []).sort((a,b) => {
+  const appointments = (data.appointments || []).filter((row: any) => data.memberId && (row.memberId === data.memberId || row.myShare)).sort((a: any, b: any) => {
     const aPast = Date.parse(a.startTime) < now;
     const bPast = Date.parse(b.startTime) < now;
     return Number(aPast) - Number(bPast) || (aPast ? b.startTime.localeCompare(a.startTime) : a.startTime.localeCompare(b.startTime));
@@ -120,11 +126,11 @@ export default async function AccountPrivatesPage({ searchParams }: { searchPara
     <section className="sf-stack" aria-labelledby="appointments-heading">
       <h2 id="appointments-heading" className="sf-h3">Appointments</h2>
       {!appointments.length ? <EmptyState icon={<CalendarClock aria-hidden="true" />} title="No appointments" action={currentPackages.length ? <a className="sf-link" href="#packages">Book with a package</a> : <ArrowLink href={TRAINING_CONTACT}>Ask about private sessions</ArrowLink>} /> : null}
-      {appointments.length ? <div className="sf-bookings">{appointments.map(row => {
+      {appointments.length ? <div className="sf-bookings">{appointments.map((row: any) => {
         const parts = clubDateParts(row.startTime, zone);
         const start = clock(row.startTime);
         const end = clock(row.endTime);
-        const changeable = isUpcoming(row);
+        const changeable = isUpcoming(row) && row.memberId === data.memberId;
         return <article className="sf-booking" key={row.id} data-muted={!changeable || undefined}>
           <div className="sf-datebox" aria-hidden="true">{parts ? <><span>{parts.weekday}</span><strong>{parts.day}</strong><span>{parts.month}</span></> : <strong>–</strong>}</div>
           <div className="sf-booking-body">
@@ -132,8 +138,13 @@ export default async function AccountPrivatesPage({ searchParams }: { searchPara
             <p>{start ? `${day(row.startTime)} · ${start}${end ? `–${end}` : ""}` : date(row.startTime)}</p>
             <p>{name(data.instructors, row.instructorId)} · {name(data.locations, row.locationId)}</p>
           </div>
-          {(row.cancellationReason || changeable) ? <div className="sf-booking-extra">
+          {(row.cancellationReason || changeable || payable(row)) ? <div className="sf-booking-extra">
             {row.cancellationReason ? <Banner tone="warn">{row.cancellationReason}</Banner> : null}
+            {payable(row) ? <form action={redirectToAppointmentCheckout} className="sf-form">
+              <input type="hidden" name="attendeeId" value={row.myShare.attendeeId} />
+              <p className="sf-meta">Your share is {formatMinorUnits(row.myShare.amount, currency)}. The session is confirmed once every share is paid.</p>
+              <SubmitButton variant="primary" pendingLabel="Opening checkout…">Pay {formatMinorUnits(row.myShare.amount, currency)}</SubmitButton>
+            </form> : null}
             {changeable ? <>
               <details className="sf-disclosure"><summary>Change time</summary><div><TrainingForm operation="reschedule" scope={row.id} retry={retry} zone={zone} label="Request new time"><input type="hidden" name="appointmentId" value={row.id} /><Choice name="instructorId" label="Instructor" rows={data.instructors} optional /><Field name="startTime" label={`New start (${timeZoneLabel(zone)})`} when /><Field name="reason" label="Reason" /><p className="sf-hint">Your current time stays booked if the new time isn’t available.</p></TrainingForm></div></details>
               <details className="sf-disclosure"><summary>Cancel appointment</summary><div><p className="sf-meta">Cancelling before the start returns the credit to this package.</p><TrainingForm operation="transition" zone={zone} label="Cancel appointment" variant="danger"><input type="hidden" name="appointmentId" value={row.id} /><input type="hidden" name="status" value="cancelled" /><Field name="reason" label="Reason" /></TrainingForm></div></details>

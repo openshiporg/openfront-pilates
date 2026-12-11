@@ -146,6 +146,7 @@ function BookingRow({
         <p>
           {date ? `${formatOccurrenceDate(date, timeZone)} · ${formatOccurrenceTime(date, timeZone)}` : "Date unavailable"}
           {instructorName ? ` · ${instructorName}` : ""}
+          {booking.status === "confirmed" && booking.spot?.label ? ` · ${booking.spot.label}` : ""}
         </p>
         {locationName ? <p>{locationName}</p> : null}
         {booking.lateCancelled ? <p className="sf-meta">Late cancel: inside the club&apos;s {lateCancelHours || ""}{lateCancelHours ? "-hour " : ""}window, so the {booked?.credit?.basis === "drop_in_paid" ? "drop-in fee wasn't refunded" : "class credit wasn't returned"}.</p> : credit ? <p className="sf-meta">{credit}</p> : null}
