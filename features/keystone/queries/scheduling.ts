@@ -6,14 +6,16 @@ function schedulingActor(context: any) {
   const organizationId = session?.data?.organization?.id;
   const isInstructor = Boolean(session?.data?.role?.isInstructor);
   const canManageAllRecords = Boolean(session?.data?.role?.canManageAllRecords);
-  if (!session?.itemId || !organizationId || !session.data?.role?.canAccessDashboard || (!isInstructor && !canManageAllRecords)) {
+  // Front desk staff (check-ins) read the whole timetable; changing it stays with managers.
+  const canReadAll = canManageAllRecords || Boolean(session?.data?.role?.canManageCheckIns);
+  if (!session?.itemId || !organizationId || !session.data?.role?.canAccessDashboard || (!isInstructor && !canReadAll)) {
     throw new Error("Scheduling dashboard access required");
   }
   return {
     userId: session.itemId as string,
     organizationId: organizationId as string,
     isInstructor,
-    canManageAllRecords,
+    canManageAllRecords: canReadAll,
   };
 }
 

@@ -5,7 +5,8 @@ function rosterActor(context: any) {
   const session = context.session as any;
   const organizationId = session?.data?.organization?.id;
   const isInstructor = Boolean(session?.data?.role?.isInstructor);
-  const canManageAllRecords = Boolean(session?.data?.role?.canManageAllRecords);
+  // Front desk staff (check-ins) work from the roster the same way a manager does.
+  const canManageAllRecords = Boolean(session?.data?.role?.canManageAllRecords || session?.data?.role?.canManageCheckIns);
   if (!session?.itemId || !organizationId || !session.data?.role?.canAccessDashboard || (!isInstructor && !canManageAllRecords)) {
     throw new Error("Roster dashboard access required");
   }
@@ -46,13 +47,13 @@ export const ROSTER_SESSION_PROJECTION = `
   instructor { user { name } }
 `;
 export const ROSTER_DETAIL_PROJECTION = `
-  id date maxCapacity isCancelled cancellationReason
+  id date maxCapacity isCancelled cancellationReason closedAt
   location { id name address }
   classSchedule { id name dayOfWeek startTime endTime maxCapacity instructor { id user { name email } } location { id name address } }
   instructor { id user { name email } }
 `;
 const ROSTER_BOOKING_PROJECTION = `
-  id status eligibilityReviewReason bookedAt waitlistPosition memberName memberEmail memberPhone
+  id status eligibilityReviewReason bookedAt waitlistPosition memberName memberEmail memberPhone spot { id label }
   member { id name email phone user { id } }
 `;
 export const ROSTER_ATTENDANCE_PROJECTION =

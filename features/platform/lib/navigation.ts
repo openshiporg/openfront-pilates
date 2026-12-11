@@ -33,6 +33,9 @@ export interface PlatformNavGroup {
 }
 
 export const platformNavItems: PlatformNavItem[] = [
+  { title: 'Front desk', href: '/platform/desk', color: 'emerald', description: 'Sell packs and memberships paid at the counter, settle fees and correct credits.', icon: CreditCard, group: 'standalone' },
+  { title: 'Rooms', href: '/platform/rooms', color: 'cyan', description: 'Lay out each room’s machines and take a machine out of service.', icon: MapPin, group: 'management' },
+  { title: 'Payroll', href: '/platform/payroll', color: 'amber', description: 'Instructor pay rates, earned pay lines and pay runs.', icon: CreditCard, group: 'management' },
   { title: 'Retail', href: '/platform/retail', color: 'emerald', description: 'Record settled sales, stock movements, returns and cash close variances.', icon: CreditCard, group: 'management' },
   { title: 'Contact imports', href: '/platform/imports', color: 'cyan', description: 'Preview contact imports and resolve identity conflicts without changing financial history.', icon: Users, group: 'management' },
   { title: 'Privates', href: '/platform/privates', color: 'violet', description: 'Book a private session, operate prepaid service credits and review teaching assignments.', icon: Dumbbell, group: 'management' },

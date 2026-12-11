@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { studioGraphql as keystoneClient } from "@/features/platform/lib/studio-graphql";
 import { staffActionError } from "@/features/platform/lib/action-error";
 import {
@@ -90,4 +91,20 @@ export async function promoteWaitlistBooking(formData: FormData): Promise<void> 
     throw new Error(response.data?.promoteFromWaitlist?.message || "Waitlist promotion failed.");
   }
   revalidateRosterViews(classInstanceId);
+}
+
+/** Close class: unmarked clients become no-shows, fees are assessed and the instructor's pay line is written. */
+export async function closeClassAction(formData: FormData): Promise<void> {
+  const classInstanceId = formData.get("classInstanceId")?.toString() ?? "";
+  const reopen = formData.get("operation") === "reopen";
+  const response = await keystoneClient<any>(
+    reopen ? `mutation ReopenClass($classInstanceId: ID!) { reopenClass(classInstanceId: $classInstanceId) }` : `mutation CloseClass($classInstanceId: ID!) { closeClass(classInstanceId: $classInstanceId) }`,
+    { classInstanceId },
+  );
+  const path = `/dashboard/platform/rosters/${encodeURIComponent(classInstanceId)}`;
+  if (!response.success) redirect(`${path}?error=${encodeURIComponent(staffActionError(response, reopen ? "The class was not reopened. Try again." : "The class was not closed. Try again."))}`);
+  revalidateRosterViews(classInstanceId);
+  revalidatePath("/dashboard/platform/payroll");
+  const result = reopen ? null : response.data.closeClass;
+  redirect(`${path}?notice=${encodeURIComponent(reopen ? "Class reopened. Attendance can be corrected." : result?.alreadyClosed ? "This class was already closed." : `Class closed: ${result?.attended ?? 0} attended, ${result?.noShows ?? 0} no-show${result?.noShows === 1 ? "" : "s"}. The instructor's pay line is in Payroll.`)}`);
 }

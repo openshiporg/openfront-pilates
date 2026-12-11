@@ -30,6 +30,7 @@ import {
   markRosterAttendance,
   undoRosterAttendance,
   promoteWaitlistBooking,
+  closeClassAction,
 } from "../actions/rosters";
 import {
   formatRosterAuditDateTime,
@@ -137,7 +138,7 @@ function MemberIdentity({ booking }: { booking: any }) {
     <div className="flex min-w-0 items-start gap-3">
       <Initials name={name} />
       <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-foreground">{name}</p>
+        <p className="truncate text-sm font-semibold text-foreground">{name}{booking.spot?.label ? <span className="ml-2 rounded border px-1.5 py-0.5 text-xs font-medium text-muted-foreground">{booking.spot.label}</span> : null}</p>
         <p className="truncate text-xs text-muted-foreground">
           {email ?? "—"}
           {phone ? ` · ${phone}` : ""}
@@ -174,7 +175,11 @@ function GroupPager({ id, group, page, params }: { id: string; group: "cs" | "ws
 
 export async function RosterDetailPage({ id, searchParams = {} }: { id: string; searchParams?: Record<string, string | string[] | undefined> }) {
   const user = await requireDashboardUser();
-  const session = await getRosterDetail(id, { confirmedSkip: pageNumber(searchParams.cs), waitlistSkip: pageNumber(searchParams.ws), otherSkip: pageNumber(searchParams.os) });
+  const session = await getRosterDetail(id, { confirmedSkip: pageNumber(searchParams.cs), waitlistSkip: pageNumber(searchParams.ws), otherSkip: pageNumber(searchParams.os) }).catch((error) => {
+    // A signed-in person who may not see this roster goes to the no-access page, not an error page.
+    if (user.role?.canManageAllRecords) throw error;
+    return null;
+  });
   if (!session) {
     if (user.role?.canManageAllRecords) notFound();
     redirect("/dashboard/no-access");
@@ -247,6 +252,31 @@ export async function RosterDetailPage({ id, searchParams = {} }: { id: string; 
           <Notice tone="danger" title="Session cancelled">
             {session.cancellationReason || "This session has been cancelled."}
           </Notice>
+        ) : null}
+
+        {typeof searchParams.notice === "string" ? <Notice tone="positive" role="status">{searchParams.notice.slice(0, 300)}</Notice> : null}
+        {typeof searchParams.error === "string" ? <Notice tone="danger" role="alert">{searchParams.error.slice(0, 300)}</Notice> : null}
+
+        {attendanceOpen ? (
+          session.closedAt ? (
+            <Notice
+              tone="positive"
+              title={`Class closed ${formatRosterAuditDateTime(session.closedAt, session.studioTimezone)}`}
+              action={user.role?.canManageAllRecords || user.role?.canManageCheckIns ? (
+                <form action={closeClassAction}><input type="hidden" name="classInstanceId" value={session.id} /><input type="hidden" name="operation" value="reopen" /><Button type="submit" size="sm" variant="outline">Reopen to correct</Button></form>
+              ) : undefined}
+            >
+              Attendance is final, no-show fees are assessed and the instructor’s pay line is written.
+            </Notice>
+          ) : (
+            <Notice
+              tone="info"
+              title="Close this class when attendance is marked"
+              action={<form action={closeClassAction}><input type="hidden" name="classInstanceId" value={session.id} /><Button type="submit" size="sm">Close class</Button></form>}
+            >
+              {unmarkedCount ? `${unmarkedCount} client${unmarkedCount === 1 ? " is" : "s are"} still unmarked and will be recorded as no-show${unmarkedCount === 1 ? "" : "s"}. ` : ""}Closing assesses no-show fees and writes the instructor’s pay line.
+            </Notice>
+          )
         ) : null}
 
         {!session.isCancelled && waitlistTotal > 0 && availableSpots > 0 ? (

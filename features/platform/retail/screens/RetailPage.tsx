@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Banknote, Gift, History, PackagePlus, Receipt, ShoppingBag, Undo2 } from "lucide-react";
+import { redirect } from "next/navigation";
 import { requireDashboardUser } from "@/features/platform/lib/current-user";
 import { PageContainer } from "@/features/dashboard/components/PageContainer";
 import { Button } from "@/components/ui/button";
@@ -87,7 +88,8 @@ function utcStamp(value: string) {
 }
 
 export default async function RetailPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireDashboardUser();
+  const user = await requireDashboardUser();
+  if (!user.role?.canManageRetail && !user.role?.canManageAllRecords) redirect("/dashboard/no-access");
   const raw = await searchParams;
   const params = { skip: firstParam(raw.skip), cardSkip: firstParam(raw.cardSkip), itemSkip: firstParam(raw.itemSkip), itemSite: firstParam(raw.itemSite, 100), error: firstParam(raw.error, 1000), success: firstParam(raw.success, 1000), cardCheckout: firstParam(raw.cardCheckout, 260), cardAttempt: firstParam(raw.cardAttempt, 100), intent: firstParam(raw.intent, 100) };
   const [data, retry, pendingIntents, gifts] = await Promise.all([
