@@ -72,10 +72,11 @@ test("5. a cancel before the window restores the credit to the same grant with t
 test("12. intro offer: a second purchase is refused, matched on account, email case and phone format; firstTimersOnly refuses a past booker", { skip: skipDb }, async () => {
   const s = await studio();
   const intro = await s.prisma.classPack.create({ data: { organizationId: s.org.id, name: "Intro 3 for $59", kind: "group", quantity: 3, price: 5900, validDays: 14, introOnly: true, firstTimersOnly: true, isActive: true } });
-  const a = await walkIn(s, { email: "Mara.Lee@Example.com", phone: "+1 (512) 555-0134" });
+  const tag = uid("mara");
+  const a = await walkIn(s, { email: `Mara.${tag}@Example.com`, phone: "+1 (512) 555-0134" });
   await s.prisma.$transaction(async (tx: any) => { await assertPackEligible(tx, s.org.id, a.member, intro); await grantPack(tx, { organizationId: s.org.id, memberId: a.member.id, pack: intro, sourceKey: uid("p") }); });
   await assert.rejects(assertPackEligible(s.prisma, s.org.id, a.member, intro), /already been used/);
-  const sameEmail = await walkIn(s, { email: "mara.lee@example.COM " });
+  const sameEmail = await walkIn(s, { email: `mara.${tag}@example.COM ` });
   await assert.rejects(assertPackEligible(s.prisma, s.org.id, sameEmail.member, intro), /already been used/);
   const samePhone = await walkIn(s, { phone: "512.555.0134" });
   await assert.rejects(assertPackEligible(s.prisma, s.org.id, samePhone.member, intro), /already been used/);

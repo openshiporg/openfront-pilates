@@ -70,21 +70,21 @@ export async function getReportsDashboard(_root: unknown, _args: unknown, contex
     sudo.query.ClassInstance.count({ where: { ...organizationWhere, date: { gte: todayStart.toISOString(), lt: todayEnd.toISOString() }, isCancelled: { equals: false } } }),
     sudo.query.ClassInstance.count({ where: { ...organizationWhere, date: { gte: now.toISOString(), lte: soonThreshold.toISOString() }, isCancelled: { equals: false } } }),
     sudo.query.Membership.count({ where: { ...organizationWhere, status: { equals: "past-due" } } }),
-    prisma.membershipPayment.aggregate({
+    prisma.payment.aggregate({
       where: {
         organizationId,
         currencyCode: reportCurrency,
-        status: { in: ["completed", "refunded"] },
+        status: { in: ["succeeded", "refunded"] },
         paymentDate: { lt: now },
       },
       _sum: { amount: true, refundAmount: true },
       _count: { _all: true },
     }),
-    prisma.membershipPayment.aggregate({
+    prisma.payment.aggregate({
       where: {
         organizationId,
         currencyCode: reportCurrency,
-        status: { in: ["completed", "refunded"] },
+        status: { in: ["succeeded", "refunded"] },
         paymentDate: { gte: monthStart, lt: now },
       },
       _sum: { amount: true, refundAmount: true },

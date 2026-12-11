@@ -78,6 +78,8 @@
    paymentDate?: string | null;
    receiptNumber?: string | null;
    description?: string | null;
+   /** How the money was taken: stripe, or at the desk (cash, terminal, bank_transfer). */
+   method?: string | null;
    member?: { id: string; name?: string | null; email?: string | null } | null;
  }
 
@@ -154,7 +156,8 @@
    try {
      const query = `
        query GetRecentBillingActivity {
-         recentPayments: membershipPayments(
+         recentPayments: payments(
+           where: { status: { in: ["succeeded", "refunded"] } }
            take: 10
            orderBy: { paymentDate: desc }
          ) {
@@ -164,7 +167,8 @@
            refundAmount
            status
            paymentDate
-           paymentType
+           purpose
+           method
            member {
              id
              name

@@ -156,6 +156,9 @@ export async function createStripeSetupIntent(
   return { clientSecret: intent.clientSecret, setupIntentId: intent.id };
 }
 
+// A membership sold at the desk is paid for one period and has no card renewal behind it.
+const DESK_PAID_MEMBERSHIP = "This membership was paid at the desk for one period, so there is no card renewal to change. It runs to its paid-through date; end it now from Billing or sell the next period at the front desk.";
+
 export async function cancelMembership(
   root: unknown,
   { membershipId, reason, idempotencyKey }: { membershipId: string; reason?: string; idempotencyKey: string },
@@ -173,7 +176,7 @@ export async function cancelMembership(
   if (!membership.autoRenew) throw new Error("Membership renewal is already cancelled");
   // Staff may waive the term; a member cancelling their own plan is held to it.
   // The minimum term is shown and honoured through the end date (D10), not refused.
-  if (!membership.stripeSubscriptionId) throw new Error("Membership has no active Stripe subscription");
+  if (!membership.stripeSubscriptionId) throw new Error(DESK_PAID_MEMBERSHIP);
   const attempt = await claimMembershipBillingAttempt(context, scope, {
     status: membership.status,
     autoRenew: membership.autoRenew,
@@ -235,7 +238,16 @@ export async function cancelMembershipNow(
     await releaseFutureBookingsForEndedMembership(context.prisma, { organizationId, userId: membership.member.id, actorUserId: actor.userId });
     return { membership: await currentMembership(context, membershipId), message: "Membership is already cancelled" };
   }
-  if (!membership.stripeSubscriptionId) throw new Error("Membership has no active Stripe subscription");
+  // A membership sold at the desk has no card subscription to cancel: it ends here.
+  if (!membership.stripeSubscriptionId) {
+    await guardKeystonePrismaResults(context.prisma as any).membership.update({
+      where: { id: membershipId },
+      data: { status: "cancelled", autoRenew: false, cancelReason: normalizedReason, cancelledAt: new Date(), freezeStartDate: null, freezeEndDate: null },
+    });
+    const released = await releaseFutureBookingsForEndedMembership(context.prisma, { organizationId, userId: membership.member.id, actorUserId: actor.userId });
+    const bookingNote = released.released ? ` ${released.released} upcoming class booking${released.released === 1 ? " was" : "s were"} released.` : "";
+    return { membership: await currentMembership(context, membershipId), message: `Membership cancelled now.${bookingNote} No refund was issued; refunds are separate.` };
+  }
   const attempt = await claimMembershipBillingAttempt(context, scope, {
     status: membership.status,
     autoRenew: membership.autoRenew,
@@ -296,7 +308,7 @@ export async function freezeMembership(
   if (membership.status !== "active") throw new Error("Only active memberships can be frozen");
   if (!membership.autoRenew) throw new Error("A membership ending after this paid period cannot be frozen");
   if (!(membership.agreementSnapshot?.freezeAllowed ?? membership.tier?.freezeAllowed)) throw new Error("This membership tier does not allow freezes");
-  if (!membership.stripeSubscriptionId) throw new Error("Membership has no active Stripe subscription");
+  if (!membership.stripeSubscriptionId) throw new Error(DESK_PAID_MEMBERSHIP);
   const startsAt = new Date();
   if (endsAt <= startsAt) throw new Error("Freeze end date must be in the future");
   // D10 freeze rule from the accepted agreement: 7 to 30 days a time, at most N days a year.
@@ -345,7 +357,7 @@ export async function unfreezeMembership(
     return { membership: await currentMembership(context, membershipId), message: "Membership resume already completed" };
   }
   if (membership.status !== "frozen") throw new Error("Only frozen memberships can be resumed");
-  if (!membership.stripeSubscriptionId) throw new Error("Membership has no active Stripe subscription");
+  if (!membership.stripeSubscriptionId) throw new Error(DESK_PAID_MEMBERSHIP);
   const attempt = await claimMembershipBillingAttempt(context, scope, {
     status: membership.status,
     stripeSubscriptionId: membership.stripeSubscriptionId,
@@ -398,7 +410,7 @@ export async function changeMembershipTier(
   if (["cancelled", "expired"].includes(membership.status)) throw new Error(`Cannot change a ${membership.status} membership`);
   if (membership.tier?.id === newTierId) throw new Error("Membership is already on this tier");
   if (!membership.autoRenew) throw new Error("A membership ending after this paid period cannot change tiers");
-  if (!membership.stripeSubscriptionId) throw new Error("Membership has no active Stripe subscription");
+  if (!membership.stripeSubscriptionId) throw new Error(DESK_PAID_MEMBERSHIP);
   const settingsRows = await context.sudo().query.StudioSettings.findMany({
     where: { organization: { id: { equals: organizationId } } },
     take: 2,

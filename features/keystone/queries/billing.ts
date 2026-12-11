@@ -46,15 +46,15 @@ export async function getBillingStats(
     prisma.subscription.count({ where: { organizationId, status: "active" } }),
     prisma.membership.count({ where: { organizationId, status: "active" } }),
     prisma.membership.count({ where: { organizationId, status: "past-due" } }),
-    prisma.membershipPayment.aggregate({
-      where: { organizationId, currencyCode, status: { in: ["completed", "refunded"] } },
+    prisma.payment.aggregate({
+      where: { organizationId, currencyCode, status: { in: ["succeeded", "refunded"] } },
       _sum: { amount: true, refundAmount: true },
     }),
-    prisma.membershipPayment.aggregate({
+    prisma.payment.aggregate({
       where: {
         organizationId,
         currencyCode,
-        status: { in: ["completed", "refunded"] },
+        status: { in: ["succeeded", "refunded"] },
         paymentDate: { gte: startOfMonth, lte: now },
       },
       _sum: { amount: true, refundAmount: true },
@@ -129,13 +129,13 @@ export async function getBillingWorkspace(root: unknown, args: BillingWorkspaceA
     failedPayments,
   ] = await Promise.all([
     getBillingStats(root, args, context),
-    sudo.query.MembershipPayment.findMany({ where: tenant, take: 10, orderBy: [{ paymentDate: "desc" }], query: "id amount currencyCode refundAmount status paymentDate paymentType member { id name }" }),
+    sudo.query.Payment.findMany({ where: { ...tenant, status: { in: ["succeeded", "refunded"] } }, take: 10, orderBy: [{ paymentDate: "desc" }], query: "id amount currencyCode refundAmount status paymentDate purpose method member { id name }" }),
     sudo.query.Subscription.findMany({ where: tenant, take: 10, orderBy: [{ startDate: "desc" }], query: "id status startDate member { id name } membershipTier { name }" }),
     sudo.query.Membership.findMany({ where: where.plans, skip: skip.plans, take: BILLING_QUEUE_PAGE, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], query: "id status billingCycle autoRenew nextBillingDate stripeSubscriptionId tier { id name } member { id name email }" }),
     sudo.query.MembershipTier.findMany({ where: tierWhere, skip: tierSkip, take: BILLING_TIER_PAGE + 1, orderBy: [{ name: "asc" }, { id: "asc" }], query: "id name" }),
     pinnedTierId ? sudo.query.MembershipTier.findMany({ where: { AND: [tenant, { id: { equals: pinnedTierId } }] }, take: 1, query: "id name" }) : Promise.resolve([]),
     sudo.query.Membership.findMany({ where: where.recovery, skip: skip.recovery, take: BILLING_QUEUE_PAGE, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], query: "id status nextBillingDate stripeSubscriptionId tier { id name } member { id name email }" }),
-    sudo.query.Payment.findMany({ where: where.refunds, skip: skip.refunds, take: BILLING_QUEUE_PAGE, orderBy: [{ paymentDate: "desc" }, { id: "asc" }], query: "id amount currencyCode refundAmount paymentDate receiptNumber description member { id name email }" }),
+    sudo.query.Payment.findMany({ where: where.refunds, skip: skip.refunds, take: BILLING_QUEUE_PAGE, orderBy: [{ paymentDate: "desc" }, { id: "asc" }], query: "id amount currencyCode refundAmount paymentDate receiptNumber description method member { id name email }" }),
     sudo.query.MembershipPayment.findMany({ where: where.failed, skip: skip.failed, take: BILLING_QUEUE_PAGE, orderBy: [{ paymentDate: "desc" }, { id: "asc" }], query: "id amount currencyCode paymentDate description membership { id member { id name email } }" }),
   ]);
   const availableTiers = tierRows.slice(0, BILLING_TIER_PAGE);

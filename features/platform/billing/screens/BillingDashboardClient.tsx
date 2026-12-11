@@ -54,6 +54,15 @@ import {
 } from '@/features/platform/components/platform-ui';
 
 export type QueuePage = { summary: string; previousHref: string | null; nextHref: string | null };
+/** Money taken at the desk is handed back by staff; the refund is recorded, not sent to the card provider. */
+const DESK_TENDERS: Record<string, string> = {
+  cash: 'the cash was handed back',
+  terminal: 'the card was refunded on the terminal',
+  bank_transfer: 'the bank transfer was sent back',
+};
+const TENDER_NAME: Record<string, string> = { stripe: 'card online', terminal: 'card terminal', cash: 'cash', bank_transfer: 'bank transfer', gift_card: 'gift card' };
+const PAYMENT_PURPOSE: Record<string, string> = { drop_in: 'Drop-in', pack: 'Class pack', membership: 'Membership', appointment: 'Private session', fee: 'Fee', gift_card: 'Gift card', retail: 'Retail' };
+
 type QueueName = 'recovery' | 'failed' | 'plans' | 'refunds';
 
 function QueuePager({ page }: { page?: QueuePage }) {
@@ -395,7 +404,7 @@ export function BillingDashboardClient({
                 icon={Undo2}
                 title="Issue a refund"
                 count={total('refunds', refundablePayments.length)}
-                description="Refund a succeeded provider payment. Leave the amount blank to refund the full remaining balance; partial amounts use the payment currency."
+                description="Refund a succeeded payment. Card payments go back through the payment provider; desk payments are handed back the way they were taken and recorded here. Leave the amount blank to refund the full remaining balance; partial amounts use the payment currency."
               />
               {refundablePayments.length === 0 ? (
                 <EmptyBlock compact icon={Receipt} title={search ? 'No payments match' : 'No refundable provider payments'} description={search ? 'Clear the search to see every succeeded payment.' : 'Succeeded payments with a remaining balance appear here.'} />
@@ -434,7 +443,9 @@ export function BillingDashboardClient({
                             </div>
                             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                               <CheckField name="confirmRefund" value="yes" required confirm className="flex-1">
-                                I confirm this refunds the member’s card through the payment provider.
+                                {DESK_TENDERS[payment.method || '']
+                                  ? `I confirm ${DESK_TENDERS[payment.method || '']} and this records the refund.`
+                                  : 'I confirm this refunds the member’s card through the payment provider.'}
                               </CheckField>
                               <Button type="submit" variant="destructive" size="sm">Refund payment</Button>
                             </div>
@@ -453,7 +464,7 @@ export function BillingDashboardClient({
           <>
             {stats ? (
               <Panel>
-                <PanelHeader icon={CreditCard} title="This month" description="Provider payments net of refunds; reconcile with provider statements." />
+                <PanelHeader icon={CreditCard} title="This month" description="Card and desk payments, net of refunds. Reconcile card payments with the provider statement and desk payments with the till." />
                 <PanelBody>
                   <KeyValueList
                     items={[
@@ -495,7 +506,7 @@ export function BillingDashboardClient({
                     <li key={payment.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm sm:px-5">
                       <div className="min-w-0">
                         <p className="truncate font-medium">{payment.member?.name || 'Unknown'}</p>
-                        <p className="text-xs text-muted-foreground">{formatDate(payment.paymentDate, timeZone)}</p>
+                        <p className="text-xs text-muted-foreground">{[formatDate(payment.paymentDate, timeZone), PAYMENT_PURPOSE[payment.purpose], TENDER_NAME[payment.method]].filter(Boolean).join(" · ")}</p>
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="font-medium tabular-nums">

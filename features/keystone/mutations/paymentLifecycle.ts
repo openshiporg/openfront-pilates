@@ -4,7 +4,8 @@ import { initiateMembershipCheckoutForUser } from "../../integrations/payment/me
 import { provisionMembershipFromCheckoutSession } from "../../integrations/payment/provision-membership";
 import { replayDeferredInvoiceEvents } from "./paymentWebhook";
 import { getAdapterForProvider } from "../utils/paymentProviderAdapter";
-import { requirePrismaAffectedCount, withKeystonePrismaTransaction } from "../lib/prisma-result";
+import { withdrawRefundedCredits } from "../lib/credits";
+import { guardKeystonePrismaResults, requirePrismaAffectedCount, withKeystonePrismaTransaction } from "../lib/prisma-result";
 import { assertExactProviderRefund, assertSameRefundReservation, providerRefundOperationKey, readRefundReservation, reconcileProviderRefundCumulative, type RefundReservation } from "../lib/refund-reservation";
 export { reconcileProviderRefundCumulative };
 
@@ -84,6 +85,33 @@ export async function refundPayment(
   if (normalizedReason.length > 500) throw new Error("Refund reason must be 500 characters or fewer");
   if (requestId.length < 12 || requestId.length > 200) throw new Error("A unique refund idempotency key is required");
   const requestKey = `studio-refund:${paymentId}:${requestId}`;
+  // Money taken at the desk (cash, terminal, bank transfer) never went through the card provider:
+  // staff hand it back the same way and the refund is recorded here.
+  const deskPayment = await guardKeystonePrismaResults(context.prisma as any).payment.findFirst({ where: { id: paymentId, organizationId }, select: { method: true } });
+  if (deskPayment && ["cash", "terminal", "bank_transfer"].includes(deskPayment.method)) {
+    await withKeystonePrismaTransaction(context.prisma, async (transaction: any) => {
+      await acquireRefundAdvisoryLock(transaction, paymentId);
+      if (await transaction.refundAttempt.findUnique({ where: { organizationId_requestKey: { organizationId, requestKey } } })) return;
+      const payment = await transaction.payment.findFirst({ where: { id: paymentId, organizationId } });
+      if (!["succeeded", "refunded"].includes(payment.status)) throw new Error("Only succeeded payments can be refunded");
+      const alreadyRefunded = payment.refundAmount ?? 0;
+      const refundAmount = amount ?? payment.amount - alreadyRefunded;
+      if (!Number.isSafeInteger(refundAmount) || refundAmount <= 0 || refundAmount > payment.amount - alreadyRefunded) {
+        throw new Error("Refund amount must be a positive minor-unit amount within the payment total");
+      }
+      const refundedAt = new Date();
+      await transaction.refundAttempt.create({ data: {
+        organizationId, paymentId: payment.id, requestKey, amount: refundAmount, startingRefundAmount: alreadyRefunded, status: "succeeded",
+        providerRefundId: `desk:${payment.method}:${requestId}`, lastError: "", requestedAt: refundedAt, completedAt: refundedAt,
+      } });
+      await transaction.payment.update({ where: { id: payment.id }, data: {
+        status: alreadyRefunded + refundAmount >= payment.amount ? "refunded" : "succeeded",
+        refundAmount: alreadyRefunded + refundAmount, refundedAt, refundReason: normalizedReason,
+      } });
+      if (alreadyRefunded + refundAmount >= payment.amount) await withdrawRefundedCredits(transaction, { organizationId, paymentId: payment.id, actorId: session.itemId });
+    });
+    return context.db.Payment.findOne({ where: { id: paymentId } });
+  }
   // Refunds reconcile an existing payment, so they stay available when new checkout is off.
   const { provider, adapter } = await getAdapterForProvider(context, PROVIDER_CODE, organizationId, "reconcile");
   const deadline = Date.now() + 30_000;
@@ -258,6 +286,7 @@ export async function refundPayment(
         },
       });
       requirePrismaAffectedCount(paymentUpdate, 1, "studio payment refund finalization fence");
+      if (fullyRefunded) await withdrawRefundedCredits(transaction, { organizationId, paymentId: payment.id, actorId: session.itemId });
       if (memberReceipt) {
         await transaction.membershipPayment.update({
           where: { id: memberReceipt.id },

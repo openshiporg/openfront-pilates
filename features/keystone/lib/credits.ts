@@ -125,6 +125,19 @@ export async function adjustGrant(tx: any, input: { organizationId: string; gran
   return updated;
 }
 
+/**
+ * A fully refunded payment takes back the credits it bought that are still unused. Credits already
+ * spent on classes stay spent; a partial refund leaves the credits for staff to adjust by hand.
+ */
+export async function withdrawRefundedCredits(tx: any, input: { organizationId: string; paymentId: string; actorId: string }) {
+  tx = guardKeystonePrismaResults(tx);
+  const grants = await tx.creditGrant.findMany({ where: { organizationId: input.organizationId, paymentId: input.paymentId, remaining: { gt: 0 } }, orderBy: [{ id: "asc" }] });
+  for (const grant of grants) {
+    await adjustGrant(tx, { organizationId: input.organizationId, grantId: grant.id, delta: -grant.remaining, reason: "Payment refunded", actorId: input.actorId, eventKey: `refund:${input.paymentId}:${grant.id}` });
+  }
+  return grants.length;
+}
+
 /** Credits by kind with each grant's expiry, computed on read (A3, myCredits). */
 export async function creditSummary(tx: any, organizationId: string, memberId: string) {
   tx = guardKeystonePrismaResults(tx);
