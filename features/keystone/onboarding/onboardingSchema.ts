@@ -43,6 +43,7 @@ const studioSettingsSchema = z.object({
   rating: z.number().min(0).max(5).nullable().optional(),
   reviewCount: z.number().int().min(0).max(1_000_000).optional(),
   heroImageUrl: localImage,
+  dropInPrice: z.number().int().min(0).optional(),
 }).strict();
 
 const locationSchema = z.object({
@@ -63,6 +64,11 @@ const membershipTierSchema = z.object({
   freezeAllowed: z.boolean().default(false),
   contractLength: z.number().int().min(0).max(120).default(0),
   description: optionalText().default(''),
+  maxBookingsPerDay: z.number().int().min(0).optional(),
+  maxBookingsPerMonth: z.number().int().min(0).optional(),
+  advanceBookingDays: z.number().int().min(1).optional(),
+  offPeakOnly: z.boolean().optional(),
+  cancelNoticeDays: z.number().int().min(0).optional(),
 }).strict();
 
 const equipment = z.enum([
@@ -71,6 +77,10 @@ const equipment = z.enum([
 ]);
 const classTypeSchema = z.object({
   handle,
+  apparatus: z.string().optional(),
+  capacityMode: z.enum(['pick_a_spot', 'first_come']).optional(),
+  requiresIntro: z.boolean().optional(),
+  isIntroClass: z.boolean().optional(),
   name: shortText,
   difficulty: z.enum(['beginner', 'intermediate', 'advanced', 'all-levels']).default('all-levels'),
   duration: z.number().int().min(1).max(1_440),
@@ -82,6 +92,8 @@ const classTypeSchema = z.object({
 const instructorSchema = z.object({
   handle,
   firstName: shortText,
+  level: z.enum(['standard', 'senior', 'master']).optional(),
+  apparatus: z.array(z.string()).optional(),
   lastName: shortText,
   email: z.string().trim().email().max(320).refine(
     (value) => value.endsWith('@example.invalid'),
@@ -99,6 +111,7 @@ const scheduleSchema = z.object({
   name: shortText,
   classTypeHandle: handle,
   instructorHandle: handle,
+  roomHandle: handle.optional(),
   dayOfWeek: z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']),
   startTime: time,
   endTime: time,

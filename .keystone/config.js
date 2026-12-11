@@ -237,26 +237,26 @@ function throwOnKeystonePrismaError(result, operation = "Prisma operation") {
   }
   return result;
 }
-function validatePrismaResult(path, result) {
-  throwOnKeystonePrismaError(result, path);
-  const operation = path.slice(path.lastIndexOf(".") + 1);
+function validatePrismaResult(path2, result) {
+  throwOnKeystonePrismaError(result, path2);
+  const operation = path2.slice(path2.lastIndexOf(".") + 1);
   if (operation === "count") {
-    if (!Number.isSafeInteger(result) || result < 0) throw new Error(`${path} returned a malformed count`);
+    if (!Number.isSafeInteger(result) || result < 0) throw new Error(`${path2} returned a malformed count`);
   } else if (["createMany", "updateMany", "deleteMany"].includes(operation)) {
     const count = result?.count;
-    if (!Number.isSafeInteger(count) || count < 0) throw new Error(`${path} returned a malformed affected-row count`);
+    if (!Number.isSafeInteger(count) || count < 0) throw new Error(`${path2} returned a malformed affected-row count`);
   }
   return result;
 }
 function guardKeystonePrismaResults(client) {
-  const wrap = (value, path) => {
+  const wrap = (value, path2) => {
     const cached = guardedClientCache.get(value);
     if (cached) return cached;
     const proxy = new Proxy(value, {
       get(target, property, receiver) {
         const member = Reflect.get(target, property, receiver);
         const name = typeof property === "string" ? property : String(property);
-        const memberPath = path ? `${path}.${name}` : name;
+        const memberPath = path2 ? `${path2}.${name}` : name;
         if (typeof member === "function") {
           const operation = member;
           return (...args) => {
@@ -525,6 +525,14 @@ async function adjustGrant(tx, input) {
   const updated = await tx.creditGrant.update({ where: { id: grant.id }, data: { remaining: grant.remaining + input.delta, quantity: Math.max(grant.quantity, grant.remaining + input.delta) } });
   await writeEntry(tx, updated, { eventKey: input.eventKey, kind: "adjust", delta: input.delta, balanceAfter: updated.remaining, actorId: input.actorId, reason: input.reason });
   return updated;
+}
+async function withdrawRefundedCredits(tx, input) {
+  tx = guardKeystonePrismaResults(tx);
+  const grants = await tx.creditGrant.findMany({ where: { organizationId: input.organizationId, paymentId: input.paymentId, remaining: { gt: 0 } }, orderBy: [{ id: "asc" }] });
+  for (const grant of grants) {
+    await adjustGrant(tx, { organizationId: input.organizationId, grantId: grant.id, delta: -grant.remaining, reason: "Payment refunded", actorId: input.actorId, eventKey: `refund:${input.paymentId}:${grant.id}` });
+  }
+  return grants.length;
 }
 async function creditSummary(tx, organizationId, memberId) {
   tx = guardKeystonePrismaResults(tx);
@@ -1252,10 +1260,10 @@ function resolvePublicBaseUrl() {
   if (!configured?.trim()) throw new Error("Application base URL is not configured");
   return normalizeInternalOrigin(configured);
 }
-function publicAppUrl(path) {
-  if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\")) throw new Error("Return path must be a local path");
+function publicAppUrl(path2) {
+  if (!path2.startsWith("/") || path2.startsWith("//") || path2.includes("\\")) throw new Error("Return path must be a local path");
   const origin = resolvePublicBaseUrl();
-  const url = new URL(path, origin);
+  const url = new URL(path2, origin);
   if (url.origin !== origin) throw new Error("Return path must stay on the Studio origin");
   return url.toString();
 }
@@ -1552,7 +1560,7 @@ async function deliverBookingConfirmation(prisma, bookingId, send) {
         const name = booking.classInstance?.classSchedule?.name || "your class";
         const place = booking.classInstance?.location?.name || booking.classInstance?.classSchedule?.location?.name;
         const waitlisted = booking.status === "waitlisted";
-        const publicAppUrl2 = (path) => publicAppUrl(path);
+        const publicAppUrl2 = (path2) => publicAppUrl(path2);
         return {
           to: booking.memberEmail,
           subject: `${waitlisted ? "You are on the waitlist for" : "Booked:"} ${name} at ${booking.organization?.name || "the club"}`,
@@ -1581,7 +1589,7 @@ async function deliverMembershipConfirmation(prisma, input, send) {
       kind: "confirmation_email",
       to: membership.member?.email || "",
       build: () => {
-        const publicAppUrl2 = (path) => publicAppUrl(path);
+        const publicAppUrl2 = (path2) => publicAppUrl(path2);
         const paid = new Intl.NumberFormat("en-US", { style: "currency", currency: input.currencyCode || "USD" }).format(input.amountCents / 100);
         return {
           to: membership.member.email,
@@ -3196,13 +3204,13 @@ var init_trainerQualifications = __esm({
 
 // features/keystone/lib/stripe-environment-provider.ts
 function environmentProviderWhere(requireNewCharges) {
-  const organizationId = process.env.STOREFRONT_ORGANIZATION_ID;
-  if (process.env.STRIPE_USE_ENVIRONMENT_PROVIDER !== "true" || requireNewCharges && !newPaymentChargesEnabled() || !organizationId || !process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET) {
+  if (!process.env.STRIPE_SECRET_KEY?.trim() || requireNewCharges && !newPaymentChargesEnabled()) {
     return { isInstalled: { equals: true } };
   }
+  const organizationId = process.env.STOREFRONT_ORGANIZATION_ID?.trim();
   return { OR: [
     { isInstalled: { equals: true } },
-    { code: { equals: "pp_stripe" }, adapterKey: { equals: "stripe" }, organization: { id: { equals: organizationId } } }
+    { code: { equals: "pp_stripe" }, adapterKey: { equals: "stripe" }, ...organizationId ? { organization: { id: { equals: organizationId } } } : {} }
   ] };
 }
 function installedPaymentProviderWhere() {
@@ -3286,11 +3294,11 @@ function resolvePublicInstanceWindow(from, to, now = /* @__PURE__ */ new Date())
 }
 function normalizePublicMediaPath(value) {
   if (typeof value !== "string") return null;
-  const path = value.trim();
-  if (!path.startsWith("/images/") || path.startsWith("//") || path.includes("..") || path.includes("?") || path.includes("#") || path.includes("\\")) {
+  const path2 = value.trim();
+  if (!path2.startsWith("/images/") || path2.startsWith("//") || path2.includes("..") || path2.includes("?") || path2.includes("#") || path2.includes("\\")) {
     return null;
   }
-  return path;
+  return path2;
 }
 function publicText(value, limit) {
   if (typeof value !== "string") return null;
@@ -5243,14 +5251,45 @@ __export(keystone_exports, {
 });
 module.exports = __toCommonJS(keystone_exports);
 
+// features/keystone/lib/storage.ts
+var import_node_fs = require("node:fs");
+var import_node_path = __toESM(require("node:path"));
+
 // features/keystone/lib/s3-storage.ts
-function s3ForcePathStyle(endpoint2) {
+function s3ForcePathStyle(endpoint) {
   let hostname = "";
   try {
-    hostname = endpoint2 ? new URL(endpoint2).hostname : "";
+    hostname = endpoint ? new URL(endpoint).hostname : "";
   } catch {
   }
   return !(hostname === "storageapi.dev" || hostname.endsWith(".storageapi.dev"));
+}
+
+// features/keystone/lib/storage.ts
+var LOCAL_UPLOAD_ROOT = import_node_path.default.resolve(process.env.UPLOAD_DIR || import_node_path.default.join(process.cwd(), ".runtime", "uploads"));
+var IMAGE_FOLDER = "images";
+function s3Configured(env = process.env) {
+  return Boolean(env.S3_BUCKET_NAME && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY);
+}
+function storageConfig() {
+  if (s3Configured()) {
+    const endpoint = process.env.S3_ENDPOINT || void 0;
+    return {
+      my_images: {
+        kind: "s3",
+        type: "image",
+        bucketName: process.env.S3_BUCKET_NAME,
+        region: process.env.S3_REGION || "auto",
+        accessKeyId: process.env.S3_ACCESS_KEY_ID,
+        secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
+        ...endpoint ? { endpoint, forcePathStyle: s3ForcePathStyle(endpoint) } : {},
+        signed: { expiry: 5e3 }
+      }
+    };
+  }
+  const storagePath = import_node_path.default.join(LOCAL_UPLOAD_ROOT, IMAGE_FOLDER);
+  (0, import_node_fs.mkdirSync)(storagePath, { recursive: true });
+  return { my_images: { kind: "local", type: "image", storagePath, serverRoute: null, generateUrl: (file) => `/api/uploads/${IMAGE_FOLDER}${file}` } };
 }
 
 // features/keystone/index.ts
@@ -8779,8 +8818,8 @@ init_tenantPolicy();
 init_trackingFields();
 
 // features/keystone/mutations/studioSettingsLifecycle.ts
-var import_node_fs = require("node:fs");
-var import_node_path = require("node:path");
+var import_node_fs2 = require("node:fs");
+var import_node_path2 = require("node:path");
 init_tenantPolicy();
 init_timezone();
 init_studioLogo();
@@ -8816,15 +8855,15 @@ var STRING_LIMITS = {
 var CTA_PAIRS = [["heroPrimaryCtaLabel", "heroPrimaryCtaHref", "Primary button"], ["heroSecondaryCtaLabel", "heroSecondaryCtaHref", "Secondary button"]];
 function normalizeOnboardingMediaPath(value) {
   if (typeof value !== "string") throw new Error("Media must use a local /images path");
-  const path = value.trim();
-  if (!path) return "";
-  if (!path.startsWith("/images/") || path.startsWith("//") || path.includes("..") || path.includes("?") || path.includes("#") || path.includes("\\")) {
+  const path2 = value.trim();
+  if (!path2) return "";
+  if (!path2.startsWith("/images/") || path2.startsWith("//") || path2.includes("..") || path2.includes("?") || path2.includes("#") || path2.includes("\\")) {
     throw new Error("Media must use a local /images path without traversal or URL parameters");
   }
-  if (!(0, import_node_fs.existsSync)((0, import_node_path.join)(process.cwd(), "public", path.slice(1)))) {
+  if (!(0, import_node_fs2.existsSync)((0, import_node_path2.join)(process.cwd(), "public", path2.slice(1)))) {
     throw new Error("Media must reference an existing local /images asset");
   }
-  return path;
+  return path2;
 }
 function normalizeCtaHref(value, label) {
   if (typeof value !== "string" || !value.trim()) return "";
@@ -10670,15 +10709,15 @@ async function getBillingStats(_root, _args, context) {
     prisma.subscription.count({ where: { organizationId, status: "active" } }),
     prisma.membership.count({ where: { organizationId, status: "active" } }),
     prisma.membership.count({ where: { organizationId, status: "past-due" } }),
-    prisma.membershipPayment.aggregate({
-      where: { organizationId, currencyCode, status: { in: ["completed", "refunded"] } },
+    prisma.payment.aggregate({
+      where: { organizationId, currencyCode, status: { in: ["succeeded", "refunded"] } },
       _sum: { amount: true, refundAmount: true }
     }),
-    prisma.membershipPayment.aggregate({
+    prisma.payment.aggregate({
       where: {
         organizationId,
         currencyCode,
-        status: { in: ["completed", "refunded"] },
+        status: { in: ["succeeded", "refunded"] },
         paymentDate: { gte: startOfMonth, lte: now }
       },
       _sum: { amount: true, refundAmount: true }
@@ -10704,9 +10743,9 @@ async function getBillingWorkspace(root, args, context) {
   const sudo = context.sudo();
   const q = typeof args?.q === "string" ? args.q.trim().slice(0, 100) : "";
   const offset = (value) => Number.isSafeInteger(value) ? Math.min(Math.max(0, value), 1e6) : 0;
-  const person = (path) => q ? [{ OR: [
-    path({ name: { contains: q, mode: "insensitive" } }),
-    path({ email: { contains: q, mode: "insensitive" } })
+  const person = (path2) => q ? [{ OR: [
+    path2({ name: { contains: q, mode: "insensitive" } }),
+    path2({ email: { contains: q, mode: "insensitive" } })
   ] }] : [];
   const where = {
     plans: { AND: [tenant, { status: { in: ["active", "frozen", "past-due"] } }, ...person((match) => ({ member: match }))] },
@@ -10738,13 +10777,13 @@ async function getBillingWorkspace(root, args, context) {
     failedPayments
   ] = await Promise.all([
     getBillingStats(root, args, context),
-    sudo.query.MembershipPayment.findMany({ where: tenant, take: 10, orderBy: [{ paymentDate: "desc" }], query: "id amount currencyCode refundAmount status paymentDate paymentType member { id name }" }),
+    sudo.query.Payment.findMany({ where: { ...tenant, status: { in: ["succeeded", "refunded"] } }, take: 10, orderBy: [{ paymentDate: "desc" }], query: "id amount currencyCode refundAmount status paymentDate purpose method member { id name }" }),
     sudo.query.Subscription.findMany({ where: tenant, take: 10, orderBy: [{ startDate: "desc" }], query: "id status startDate member { id name } membershipTier { name }" }),
     sudo.query.Membership.findMany({ where: where.plans, skip: skip.plans, take: BILLING_QUEUE_PAGE, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], query: "id status billingCycle autoRenew nextBillingDate stripeSubscriptionId tier { id name } member { id name email }" }),
     sudo.query.MembershipTier.findMany({ where: tierWhere, skip: tierSkip, take: BILLING_TIER_PAGE + 1, orderBy: [{ name: "asc" }, { id: "asc" }], query: "id name" }),
     pinnedTierId ? sudo.query.MembershipTier.findMany({ where: { AND: [tenant, { id: { equals: pinnedTierId } }] }, take: 1, query: "id name" }) : Promise.resolve([]),
     sudo.query.Membership.findMany({ where: where.recovery, skip: skip.recovery, take: BILLING_QUEUE_PAGE, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], query: "id status nextBillingDate stripeSubscriptionId tier { id name } member { id name email }" }),
-    sudo.query.Payment.findMany({ where: where.refunds, skip: skip.refunds, take: BILLING_QUEUE_PAGE, orderBy: [{ paymentDate: "desc" }, { id: "asc" }], query: "id amount currencyCode refundAmount paymentDate receiptNumber description member { id name email }" }),
+    sudo.query.Payment.findMany({ where: where.refunds, skip: skip.refunds, take: BILLING_QUEUE_PAGE, orderBy: [{ paymentDate: "desc" }, { id: "asc" }], query: "id amount currencyCode refundAmount paymentDate receiptNumber description method member { id name email }" }),
     sudo.query.MembershipPayment.findMany({ where: where.failed, skip: skip.failed, take: BILLING_QUEUE_PAGE, orderBy: [{ paymentDate: "desc" }, { id: "asc" }], query: "id amount currencyCode paymentDate description membership { id member { id name email } }" })
   ]);
   const availableTiers = tierRows.slice(0, BILLING_TIER_PAGE);
@@ -10778,10 +10817,12 @@ var QR_EXPIRY_SECONDS = 30;
 var QR_CLOCK_SKEW_SECONDS = 5;
 function qrSecret() {
   const secret = process.env.QR_CODE_SECRET?.trim();
-  if (!secret || secret.length < 32) {
-    throw new Error("QR_CODE_SECRET must be configured with at least 32 characters.");
+  if (secret && secret.length >= 32) return secret;
+  const session = process.env.SESSION_SECRET?.trim();
+  if (!session || session.length < 32) {
+    throw new Error("SESSION_SECRET must be configured with at least 32 characters.");
   }
-  return secret;
+  return import_crypto.default.createHmac("sha256", session).update("member-check-in-code").digest("hex");
 }
 function generateQRSignature(memberId, organizationId, timestamp32) {
   const data = `${organizationId}:${memberId}:${timestamp32}`;
@@ -11081,8 +11122,8 @@ async function requestEmailChange(_root, { newEmail, currentPassword, surface },
     if (owner || member) throw new Error("That email can't be used for this account");
     await tx.user.update({ where: { id: userId }, data: { pendingEmail: email, pendingEmailTokenHash: tokenHash(token), pendingEmailRequestedAt: /* @__PURE__ */ new Date() } });
   });
-  const path = surface === "dashboard" ? "/dashboard/platform/account/confirm-email" : "/account/confirm-email";
-  const mail = await sendEmailChangeConfirmation(`${resolvePublicBaseUrl()}${path}?token=${encodeURIComponent(token)}`, email).catch(() => "failed");
+  const path2 = surface === "dashboard" ? "/dashboard/platform/account/confirm-email" : "/account/confirm-email";
+  const mail = await sendEmailChangeConfirmation(`${resolvePublicBaseUrl()}${path2}?token=${encodeURIComponent(token)}`, email).catch(() => "failed");
   return { pendingEmail: email, mail };
 }
 async function confirmEmailChange(_root, { token }, context) {
@@ -11135,14 +11176,15 @@ function schedulingActor(context) {
   const organizationId = session?.data?.organization?.id;
   const isInstructor = Boolean(session?.data?.role?.isInstructor);
   const canManageAllRecords = Boolean(session?.data?.role?.canManageAllRecords);
-  if (!session?.itemId || !organizationId || !session.data?.role?.canAccessDashboard || !isInstructor && !canManageAllRecords) {
+  const canReadAll = canManageAllRecords || Boolean(session?.data?.role?.canManageCheckIns);
+  if (!session?.itemId || !organizationId || !session.data?.role?.canAccessDashboard || !isInstructor && !canReadAll) {
     throw new Error("Scheduling dashboard access required");
   }
   return {
     userId: session.itemId,
     organizationId,
     isInstructor,
-    canManageAllRecords
+    canManageAllRecords: canReadAll
   };
 }
 function boundedDate(value, label) {
@@ -11301,7 +11343,7 @@ function rosterActor(context) {
   const session = context.session;
   const organizationId = session?.data?.organization?.id;
   const isInstructor = Boolean(session?.data?.role?.isInstructor);
-  const canManageAllRecords = Boolean(session?.data?.role?.canManageAllRecords);
+  const canManageAllRecords = Boolean(session?.data?.role?.canManageAllRecords || session?.data?.role?.canManageCheckIns);
   if (!session?.itemId || !organizationId || !session.data?.role?.canAccessDashboard || !isInstructor && !canManageAllRecords) {
     throw new Error("Roster dashboard access required");
   }
@@ -11337,13 +11379,13 @@ var ROSTER_SESSION_PROJECTION = `
   instructor { user { name } }
 `;
 var ROSTER_DETAIL_PROJECTION = `
-  id date maxCapacity isCancelled cancellationReason
+  id date maxCapacity isCancelled cancellationReason closedAt
   location { id name address }
   classSchedule { id name dayOfWeek startTime endTime maxCapacity instructor { id user { name email } } location { id name address } }
   instructor { id user { name email } }
 `;
 var ROSTER_BOOKING_PROJECTION = `
-  id status eligibilityReviewReason bookedAt waitlistPosition memberName memberEmail memberPhone
+  id status eligibilityReviewReason bookedAt waitlistPosition memberName memberEmail memberPhone spot { id label }
   member { id name email phone user { id } }
 `;
 var ROSTER_ATTENDANCE_PROJECTION = "id booking { id } attended lateArrival minutesLate noShowReason markedAt";
@@ -11439,7 +11481,7 @@ async function getRosterSessions(_root, args, context) {
   const from = localDayBound(args.from, timeZone, false) || new Date(now.getTime() - 24 * 60 * 60 * 1e3);
   const to = localDayBound(args.to, timeZone, true);
   if (to && to <= from) throw new Error("The end date must be on or after the start date");
-  const text45 = (path) => path({ contains: q, mode: "insensitive" });
+  const text45 = (path2) => path2({ contains: q, mode: "insensitive" });
   const base = [
     { organization: { id: { equals: actor2.organizationId } } },
     { date: { gte: from.toISOString() } },
@@ -11809,21 +11851,21 @@ async function getReportsDashboard(_root, _args, context) {
     sudo.query.ClassInstance.count({ where: { ...organizationWhere, date: { gte: todayStart.toISOString(), lt: todayEnd.toISOString() }, isCancelled: { equals: false } } }),
     sudo.query.ClassInstance.count({ where: { ...organizationWhere, date: { gte: now.toISOString(), lte: soonThreshold.toISOString() }, isCancelled: { equals: false } } }),
     sudo.query.Membership.count({ where: { ...organizationWhere, status: { equals: "past-due" } } }),
-    prisma.membershipPayment.aggregate({
+    prisma.payment.aggregate({
       where: {
         organizationId,
         currencyCode: reportCurrency,
-        status: { in: ["completed", "refunded"] },
+        status: { in: ["succeeded", "refunded"] },
         paymentDate: { lt: now }
       },
       _sum: { amount: true, refundAmount: true },
       _count: { _all: true }
     }),
-    prisma.membershipPayment.aggregate({
+    prisma.payment.aggregate({
       where: {
         organizationId,
         currencyCode: reportCurrency,
-        status: { in: ["completed", "refunded"] },
+        status: { in: ["succeeded", "refunded"] },
         paymentDate: { gte: monthStart, lt: now }
       },
       _sum: { amount: true, refundAmount: true },
@@ -12393,6 +12435,7 @@ async function createStripeSetupIntent(root, { userId }, context) {
   if (!intent.clientSecret) throw new Error("Payment provider did not return a setup client secret");
   return { clientSecret: intent.clientSecret, setupIntentId: intent.id };
 }
+var DESK_PAID_MEMBERSHIP = "This membership was paid at the desk for one period, so there is no card renewal to change. It runs to its paid-through date; end it now from Billing or sell the next period at the front desk.";
 async function cancelMembership(root, { membershipId, reason, idempotencyKey }, context) {
   const { membership, actor: actor2 } = await getAuthorizedMembership(context, membershipId);
   const organizationId = actor2.organizationId;
@@ -12404,7 +12447,7 @@ async function cancelMembership(root, { membershipId, reason, idempotencyKey }, 
   }
   if (["cancelled", "expired"].includes(membership.status)) throw new Error(`Membership is already ${membership.status}`);
   if (!membership.autoRenew) throw new Error("Membership renewal is already cancelled");
-  if (!membership.stripeSubscriptionId) throw new Error("Membership has no active Stripe subscription");
+  if (!membership.stripeSubscriptionId) throw new Error(DESK_PAID_MEMBERSHIP);
   const attempt = await claimMembershipBillingAttempt(context, scope, {
     status: membership.status,
     autoRenew: membership.autoRenew,
@@ -12450,7 +12493,15 @@ async function cancelMembershipNow(root, { membershipId, reason, idempotencyKey 
     await releaseFutureBookingsForEndedMembership(context.prisma, { organizationId, userId: membership.member.id, actorUserId: actor2.userId });
     return { membership: await currentMembership(context, membershipId), message: "Membership is already cancelled" };
   }
-  if (!membership.stripeSubscriptionId) throw new Error("Membership has no active Stripe subscription");
+  if (!membership.stripeSubscriptionId) {
+    await guardKeystonePrismaResults(context.prisma).membership.update({
+      where: { id: membershipId },
+      data: { status: "cancelled", autoRenew: false, cancelReason: normalizedReason, cancelledAt: /* @__PURE__ */ new Date(), freezeStartDate: null, freezeEndDate: null }
+    });
+    const released = await releaseFutureBookingsForEndedMembership(context.prisma, { organizationId, userId: membership.member.id, actorUserId: actor2.userId });
+    const bookingNote = released.released ? ` ${released.released} upcoming class booking${released.released === 1 ? " was" : "s were"} released.` : "";
+    return { membership: await currentMembership(context, membershipId), message: `Membership cancelled now.${bookingNote} No refund was issued; refunds are separate.` };
+  }
   const attempt = await claimMembershipBillingAttempt(context, scope, {
     status: membership.status,
     autoRenew: membership.autoRenew,
@@ -12505,7 +12556,7 @@ async function freezeMembership(root, { membershipId, endDate, idempotencyKey },
   if (membership.status !== "active") throw new Error("Only active memberships can be frozen");
   if (!membership.autoRenew) throw new Error("A membership ending after this paid period cannot be frozen");
   if (!(membership.agreementSnapshot?.freezeAllowed ?? membership.tier?.freezeAllowed)) throw new Error("This membership tier does not allow freezes");
-  if (!membership.stripeSubscriptionId) throw new Error("Membership has no active Stripe subscription");
+  if (!membership.stripeSubscriptionId) throw new Error(DESK_PAID_MEMBERSHIP);
   const startsAt = /* @__PURE__ */ new Date();
   if (endsAt <= startsAt) throw new Error("Freeze end date must be in the future");
   const rule = freezeRule(membership);
@@ -12545,7 +12596,7 @@ async function unfreezeMembership(root, { membershipId, idempotencyKey }, contex
     return { membership: await currentMembership(context, membershipId), message: "Membership resume already completed" };
   }
   if (membership.status !== "frozen") throw new Error("Only frozen memberships can be resumed");
-  if (!membership.stripeSubscriptionId) throw new Error("Membership has no active Stripe subscription");
+  if (!membership.stripeSubscriptionId) throw new Error(DESK_PAID_MEMBERSHIP);
   const attempt = await claimMembershipBillingAttempt(context, scope, {
     status: membership.status,
     stripeSubscriptionId: membership.stripeSubscriptionId
@@ -12587,7 +12638,7 @@ async function changeMembershipTier(root, { membershipId, newTierId, idempotency
   if (["cancelled", "expired"].includes(membership.status)) throw new Error(`Cannot change a ${membership.status} membership`);
   if (membership.tier?.id === newTierId) throw new Error("Membership is already on this tier");
   if (!membership.autoRenew) throw new Error("A membership ending after this paid period cannot change tiers");
-  if (!membership.stripeSubscriptionId) throw new Error("Membership has no active Stripe subscription");
+  if (!membership.stripeSubscriptionId) throw new Error(DESK_PAID_MEMBERSHIP);
   const settingsRows = await context.sudo().query.StudioSettings.findMany({
     where: { organization: { id: { equals: organizationId } } },
     take: 2,
@@ -16638,6 +16689,7 @@ async function processVerifiedPaymentEvent(context, provider, adapter, organizat
 
 // features/keystone/mutations/paymentLifecycle.ts
 init_paymentProviderAdapter();
+init_credits();
 init_prisma_result();
 var PROVIDER_CODE7 = "pp_stripe";
 async function acquireRefundAdvisoryLock(transaction, paymentId) {
@@ -16696,6 +16748,41 @@ async function refundPayment(root, { paymentId, amount, reason, idempotencyKey }
   if (normalizedReason.length > 500) throw new Error("Refund reason must be 500 characters or fewer");
   if (requestId.length < 12 || requestId.length > 200) throw new Error("A unique refund idempotency key is required");
   const requestKey = `studio-refund:${paymentId}:${requestId}`;
+  const deskPayment = await guardKeystonePrismaResults(context.prisma).payment.findFirst({ where: { id: paymentId, organizationId }, select: { method: true } });
+  if (deskPayment && ["cash", "terminal", "bank_transfer"].includes(deskPayment.method)) {
+    await withKeystonePrismaTransaction(context.prisma, async (transaction) => {
+      await acquireRefundAdvisoryLock(transaction, paymentId);
+      if (await transaction.refundAttempt.findUnique({ where: { organizationId_requestKey: { organizationId, requestKey } } })) return;
+      const payment = await transaction.payment.findFirst({ where: { id: paymentId, organizationId } });
+      if (!["succeeded", "refunded"].includes(payment.status)) throw new Error("Only succeeded payments can be refunded");
+      const alreadyRefunded = payment.refundAmount ?? 0;
+      const refundAmount = amount ?? payment.amount - alreadyRefunded;
+      if (!Number.isSafeInteger(refundAmount) || refundAmount <= 0 || refundAmount > payment.amount - alreadyRefunded) {
+        throw new Error("Refund amount must be a positive minor-unit amount within the payment total");
+      }
+      const refundedAt = /* @__PURE__ */ new Date();
+      await transaction.refundAttempt.create({ data: {
+        organizationId,
+        paymentId: payment.id,
+        requestKey,
+        amount: refundAmount,
+        startingRefundAmount: alreadyRefunded,
+        status: "succeeded",
+        providerRefundId: `desk:${payment.method}:${requestId}`,
+        lastError: "",
+        requestedAt: refundedAt,
+        completedAt: refundedAt
+      } });
+      await transaction.payment.update({ where: { id: payment.id }, data: {
+        status: alreadyRefunded + refundAmount >= payment.amount ? "refunded" : "succeeded",
+        refundAmount: alreadyRefunded + refundAmount,
+        refundedAt,
+        refundReason: normalizedReason
+      } });
+      if (alreadyRefunded + refundAmount >= payment.amount) await withdrawRefundedCredits(transaction, { organizationId, paymentId: payment.id, actorId: session.itemId });
+    });
+    return context.db.Payment.findOne({ where: { id: paymentId } });
+  }
   const { provider, adapter } = await getAdapterForProvider(context, PROVIDER_CODE7, organizationId, "reconcile");
   const deadline = Date.now() + 3e4;
   let claim2;
@@ -16864,6 +16951,7 @@ async function refundPayment(root, { paymentId, amount, reason, idempotencyKey }
         }
       });
       requirePrismaAffectedCount(paymentUpdate, 1, "studio payment refund finalization fence");
+      if (fullyRefunded) await withdrawRefundedCredits(transaction, { organizationId, paymentId: payment.id, actorId: session.itemId });
       if (memberReceipt) {
         await transaction.membershipPayment.update({
           where: { id: memberReceipt.id },
@@ -16977,9 +17065,9 @@ var import_node_crypto15 = __toESM(require("node:crypto"));
 // features/keystone/onboarding/seed.json
 var seed_default = {
   studioSettings: {
-    name: "Kinetic Performance Club",
-    tagline: "Movement is art. The body of work is you.",
-    description: "A pilates studio for strength, conditioning, instructor-led classes, recovery, and consistent member routines.",
+    name: "Marlowe Pilates",
+    tagline: "Find strength in considered movement.",
+    description: "Reformer, tower and mat classes, with private and shared sessions at Eastside and Harbour.",
     address: "123 Fitness Ave, San Francisco, CA 94102",
     phone: "(415) 555-0100",
     email: "hello@example.invalid",
@@ -16997,80 +17085,17 @@ var seed_default = {
       sunday: "7:00 AM - 4:00 PM"
     },
     heroEyebrow: "Performance without compromise",
-    heroHeadline: "Movement is art.\nThe body of work\nis you.",
-    heroSubheadline: "Membership access, instructor-led classes, and a reformer room built for consistent work.",
+    heroHeadline: "A stronger everyday.",
+    heroSubheadline: "Move with care. Build strength, balance and confidence, one class at a time.",
     heroPrimaryCtaLabel: "Start membership",
     heroPrimaryCtaHref: "/join",
     heroSecondaryCtaLabel: "View schedule",
     heroSecondaryCtaHref: "/schedule",
     promoBanner: "Movement is art. The body of work is you.",
     footerTagline: "Built for focused practice, clear scheduling, and a better member experience.",
-    copyrightName: "Kinetic Performance Club",
+    copyrightName: "Marlowe Pilates",
     facilityHeadline: "Facility systems",
     facilityDescription: "Strength, conditioning, coached studios, recovery, and member access are configured as one complete practice environment.",
-    facilityHighlights: [
-      {
-        title: "Reformer room",
-        description: "Heavy iron, racks, platforms, and enough load to support real strength work.",
-        features: [
-          "Power racks",
-          "Olympic platforms",
-          "Free weights",
-          "Cable stations"
-        ]
-      },
-      {
-        title: "Coached studios",
-        description: "Dedicated spaces for yoga, spin, HIIT, mobility, and coached group programming.",
-        features: [
-          "Yoga room",
-          "Spin studio",
-          "HIIT arena",
-          "Mobility space"
-        ]
-      },
-      {
-        title: "Conditioning zone",
-        description: "A cardio and conditioning section for intervals, engine work, and pacing.",
-        features: [
-          "Treadmills",
-          "Rowers",
-          "Bikes",
-          "Ski ergs"
-        ]
-      },
-      {
-        title: "Recovery spaces",
-        description: "Locker rooms, showers, and recovery support for members who train hard and stay consistent.",
-        features: [
-          "Showers",
-          "Sauna",
-          "Steam",
-          "Day lockers"
-        ]
-      },
-      {
-        title: "Member lounge",
-        description: "A quieter zone for transitions between practice, meetings, and private sessions.",
-        features: [
-          "WiFi",
-          "Smoothie bar",
-          "Seating",
-          "Screens"
-        ]
-      },
-      {
-        title: "Private suite",
-        description: "Floor space for assessments, private sessions, and progress reviews.",
-        features: [
-          "Private sessions",
-          "Assessment tools",
-          "Specialty equipment",
-          "Progress tracking"
-        ]
-      }
-    ],
-    heroStats: [],
     contactTopics: [
       {
         title: "Location",
@@ -17107,330 +17132,877 @@ var seed_default = {
         ]
       }
     ],
-    rating: null,
-    reviewCount: 0,
-    heroImageUrl: "/images/training-floor.jpg"
+    heroImageUrl: "/images/training-floor.jpg",
+    dropInPrice: 4e3
   },
   location: {
-    name: "Kinetic Performance Club \u2013 Main Studio",
-    address: "123 Fitness Ave, San Francisco, CA 94102",
-    phone: "(415) 555-0100",
+    name: "Marlowe Eastside",
+    address: "",
+    phone: "",
     isActive: true
   },
   membershipTiers: [
     {
-      handle: "basic-monthly",
-      name: "Basic Monthly",
-      monthlyPrice: 29,
-      annualPrice: 299,
+      handle: "four",
+      name: "4 a Month",
+      monthlyPrice: 139,
+      annualPrice: 0,
       classCreditsPerMonth: 4,
-      guestPasses: 0,
-      personalTrainingSessions: 0,
-      freezeAllowed: false,
-      contractLength: 0,
-      description: "For self-directed members who want full facility access and a small number of instructor-led classes each month."
+      freezeAllowed: true,
+      cancelNoticeDays: 30,
+      description: "4 a Month"
     },
     {
-      handle: "premium-monthly",
-      name: "Unlimited Monthly",
-      monthlyPrice: 79,
-      annualPrice: 799,
-      classCreditsPerMonth: -1,
-      guestPasses: 0,
-      personalTrainingSessions: 0,
+      handle: "eight",
+      name: "8 a Month",
+      monthlyPrice: 239,
+      annualPrice: 0,
+      classCreditsPerMonth: 8,
       freezeAllowed: true,
-      contractLength: 0,
-      description: "Unlimited coached class booking during staffed facility hours, with the option to freeze provider-backed billing."
+      cancelNoticeDays: 30,
+      description: "8 a Month"
+    },
+    {
+      handle: "unlimited",
+      name: "Unlimited",
+      monthlyPrice: 299,
+      annualPrice: 0,
+      classCreditsPerMonth: -1,
+      freezeAllowed: true,
+      cancelNoticeDays: 30,
+      description: "Unlimited",
+      maxBookingsPerDay: 1,
+      maxBookingsPerMonth: 30,
+      advanceBookingDays: 21
+    },
+    {
+      handle: "off-peak",
+      name: "Off-Peak Unlimited",
+      monthlyPrice: 219,
+      annualPrice: 0,
+      classCreditsPerMonth: -1,
+      freezeAllowed: true,
+      cancelNoticeDays: 30,
+      description: "Off-Peak Unlimited",
+      maxBookingsPerDay: 1,
+      maxBookingsPerMonth: 30,
+      advanceBookingDays: 21,
+      offPeakOnly: true
     }
   ],
   classTypes: [
     {
-      handle: "yoga",
-      name: "Yoga",
+      handle: "foundations",
+      name: "Reformer Foundations",
+      duration: 50,
+      apparatus: "reformer",
       difficulty: "beginner",
-      duration: 60,
-      caloriesBurn: 200,
-      equipmentNeeded: [
-        "mat"
-      ],
-      description: "Mobility-forward sessions for strength balance, recovery, and consistency."
+      capacityMode: "pick_a_spot",
+      requiresIntro: false,
+      isIntroClass: true,
+      description: "Reformer Foundations: guided movement for strength and control."
     },
     {
-      handle: "spin",
-      name: "Spin Class",
+      handle: "flow",
+      name: "Reformer Flow",
+      duration: 50,
+      apparatus: "reformer",
+      difficulty: "all-levels",
+      capacityMode: "pick_a_spot",
+      requiresIntro: true,
+      isIntroClass: false,
+      description: "Reformer Flow: guided movement for strength and control."
+    },
+    {
+      handle: "strength",
+      name: "Reformer Strength",
+      duration: 50,
+      apparatus: "reformer",
       difficulty: "intermediate",
+      capacityMode: "pick_a_spot",
+      requiresIntro: false,
+      isIntroClass: false,
+      description: "Reformer Strength: guided movement for strength and control."
+    },
+    {
+      handle: "jumpboard",
+      name: "Jumpboard",
       duration: 45,
-      caloriesBurn: 500,
-      equipmentNeeded: [
-        "cycling_shoes"
-      ],
-      description: "High-energy interval rides with instructor-led pacing and strong member energy."
+      apparatus: "reformer",
+      difficulty: "all-levels",
+      capacityMode: "pick_a_spot",
+      requiresIntro: false,
+      isIntroClass: false,
+      description: "Jumpboard: guided movement for strength and control."
     },
     {
-      handle: "hiit",
-      name: "HIIT",
-      difficulty: "advanced",
-      duration: 30,
-      caloriesBurn: 400,
-      equipmentNeeded: [
-        "weights",
-        "kettlebells"
-      ],
-      description: "Short, intense conditioning blocks for members who want efficient work."
+      handle: "tower",
+      name: "Tower",
+      duration: 55,
+      apparatus: "tower",
+      difficulty: "all-levels",
+      capacityMode: "pick_a_spot",
+      requiresIntro: false,
+      isIntroClass: false,
+      description: "Tower: guided movement for strength and control."
     },
     {
-      handle: "pilates",
-      name: "Pilates",
-      difficulty: "beginner",
-      duration: 60,
-      caloriesBurn: 250,
-      equipmentNeeded: [
-        "mat"
-      ],
-      description: "Core control, posture, breath, and lower-impact strength development."
-    },
-    {
-      handle: "zumba",
-      name: "Zumba",
-      difficulty: "beginner",
-      duration: 60,
-      caloriesBurn: 400,
-      equipmentNeeded: [],
-      description: "A music-driven group format built for fun, movement, and consistency."
-    },
-    {
-      handle: "boxing",
-      name: "Boxing",
-      difficulty: "intermediate",
+      handle: "mat",
+      name: "Mat",
       duration: 45,
-      caloriesBurn: 600,
-      equipmentNeeded: [
-        "boxing_gloves"
-      ],
-      description: "Technique, conditioning, and sharp coached combinations in a high-focus format."
+      apparatus: "mat",
+      difficulty: "all-levels",
+      capacityMode: "first_come",
+      requiresIntro: false,
+      isIntroClass: false,
+      description: "Mat: guided movement for strength and control."
+    },
+    {
+      handle: "prenatal",
+      name: "Pre and Postnatal Reformer",
+      duration: 50,
+      apparatus: "reformer",
+      difficulty: "all-levels",
+      capacityMode: "pick_a_spot",
+      requiresIntro: false,
+      isIntroClass: false,
+      description: "Pre and Postnatal Reformer: guided movement for strength and control."
     }
   ],
   instructors: [
     {
-      handle: "sarah-johnson",
-      firstName: "Sarah",
-      lastName: "Johnson",
-      email: "sarah.johnson@example.invalid",
+      handle: "amara-reed",
+      firstName: "Amara",
+      lastName: "Reed",
+      email: "amara.reed@example.invalid",
+      level: "master",
+      apparatus: [
+        "reformer",
+        "tower",
+        "chair",
+        "cadillac",
+        "mat"
+      ],
       specialties: [
-        "Yoga",
         "Pilates"
       ],
       certifications: [],
-      bio: "Sarah leads mobility-forward classes that improve strength balance, breathing, and recovery discipline.",
-      isActive: true,
+      bio: "Thoughtful, clear instruction with an emphasis on alignment and control.",
       teachesClassTypes: [
-        "yoga",
-        "pilates"
+        "foundations",
+        "flow",
+        "strength",
+        "jumpboard",
+        "tower",
+        "mat",
+        "prenatal"
       ],
+      isActive: true,
       photo: ""
     },
     {
-      handle: "mike-rodriguez",
-      firstName: "Mike",
-      lastName: "Rodriguez",
-      email: "mike.rodriguez@example.invalid",
+      handle: "celia-hart",
+      firstName: "Celia",
+      lastName: "Hart",
+      email: "celia.hart@example.invalid",
+      level: "senior",
+      apparatus: [
+        "reformer",
+        "tower",
+        "chair",
+        "cadillac",
+        "mat"
+      ],
       specialties: [
-        "HIIT",
-        "Boxing"
+        "Pilates"
       ],
       certifications: [],
-      bio: "Mike instructors high-output formats with a focus on intensity, structure, and measurable progression.",
-      isActive: true,
+      bio: "Thoughtful, clear instruction with an emphasis on alignment and control.",
       teachesClassTypes: [
-        "hiit",
-        "boxing"
+        "foundations",
+        "flow",
+        "strength",
+        "jumpboard",
+        "tower",
+        "mat",
+        "prenatal"
       ],
+      isActive: true,
       photo: ""
     },
     {
-      handle: "emily-chen",
-      firstName: "Emily",
+      handle: "noor-ellis",
+      firstName: "Noor",
+      lastName: "Ellis",
+      email: "noor.ellis@example.invalid",
+      level: "senior",
+      apparatus: [
+        "reformer",
+        "tower",
+        "chair",
+        "cadillac",
+        "mat"
+      ],
+      specialties: [
+        "Pilates"
+      ],
+      certifications: [],
+      bio: "Thoughtful, clear instruction with an emphasis on alignment and control.",
+      teachesClassTypes: [
+        "foundations",
+        "flow",
+        "strength",
+        "jumpboard",
+        "tower",
+        "mat",
+        "prenatal"
+      ],
+      isActive: true,
+      photo: ""
+    },
+    {
+      handle: "ines-marlow",
+      firstName: "Ines",
+      lastName: "Marlow",
+      email: "ines.marlow@example.invalid",
+      level: "standard",
+      apparatus: [
+        "reformer",
+        "tower",
+        "chair",
+        "cadillac",
+        "mat"
+      ],
+      specialties: [
+        "Pilates"
+      ],
+      certifications: [],
+      bio: "Thoughtful, clear instruction with an emphasis on alignment and control.",
+      teachesClassTypes: [
+        "foundations",
+        "flow",
+        "strength",
+        "jumpboard",
+        "tower",
+        "mat",
+        "prenatal"
+      ],
+      isActive: true,
+      photo: ""
+    },
+    {
+      handle: "maya-chen",
+      firstName: "Maya",
       lastName: "Chen",
-      email: "emily.chen@example.invalid",
+      email: "maya.chen@example.invalid",
+      level: "standard",
+      apparatus: [
+        "reformer",
+        "tower",
+        "chair",
+        "cadillac",
+        "mat"
+      ],
       specialties: [
-        "Spin",
-        "Zumba"
+        "Pilates"
       ],
       certifications: [],
-      bio: "Emily brings high-energy teaching, clear pacing, and an inclusive rhythm to every session.",
-      isActive: true,
+      bio: "Thoughtful, clear instruction with an emphasis on alignment and control.",
       teachesClassTypes: [
-        "spin",
-        "zumba"
+        "foundations",
+        "flow",
+        "strength",
+        "jumpboard",
+        "tower",
+        "mat",
+        "prenatal"
       ],
+      isActive: true,
+      photo: ""
+    },
+    {
+      handle: "leila-brooks",
+      firstName: "Leila",
+      lastName: "Brooks",
+      email: "leila.brooks@example.invalid",
+      level: "standard",
+      apparatus: [
+        "reformer",
+        "tower",
+        "chair",
+        "cadillac",
+        "mat"
+      ],
+      specialties: [
+        "Pilates"
+      ],
+      certifications: [],
+      bio: "Thoughtful, clear instruction with an emphasis on alignment and control.",
+      teachesClassTypes: [
+        "foundations",
+        "flow",
+        "strength",
+        "jumpboard",
+        "tower",
+        "mat",
+        "prenatal"
+      ],
+      isActive: true,
       photo: ""
     }
   ],
   schedules: [
     {
-      name: "Morning Yoga",
-      classTypeHandle: "yoga",
-      instructorHandle: "sarah-johnson",
+      name: "Reformer Foundations",
+      classTypeHandle: "foundations",
+      instructorHandle: "amara-reed",
+      roomHandle: "east-reformer",
       dayOfWeek: "monday",
-      startTime: "07:00",
-      endTime: "08:00",
-      maxCapacity: 15,
+      startTime: "06:00",
+      endTime: "06:50",
+      maxCapacity: 12,
       isActive: true,
-      description: "Start the week with guided breath, strength balance, and mobility work."
+      description: ""
     },
     {
-      name: "Morning Yoga",
-      classTypeHandle: "yoga",
-      instructorHandle: "sarah-johnson",
-      dayOfWeek: "wednesday",
-      startTime: "07:00",
-      endTime: "08:00",
-      maxCapacity: 15,
-      isActive: true,
-      description: "A midweek reset built around control, posture, and recovery."
-    },
-    {
-      name: "Morning Yoga",
-      classTypeHandle: "yoga",
-      instructorHandle: "sarah-johnson",
-      dayOfWeek: "friday",
-      startTime: "07:00",
-      endTime: "08:00",
-      maxCapacity: 15,
-      isActive: true,
-      description: "Mobility and calm intensity to finish the week well."
-    },
-    {
-      name: "Spin Class",
-      classTypeHandle: "spin",
-      instructorHandle: "emily-chen",
-      dayOfWeek: "tuesday",
-      startTime: "06:30",
-      endTime: "07:15",
-      maxCapacity: 20,
-      isActive: true,
-      description: "A sharp interval ride for members who want a fast morning engine session."
-    },
-    {
-      name: "Spin Class",
-      classTypeHandle: "spin",
-      instructorHandle: "emily-chen",
-      dayOfWeek: "thursday",
-      startTime: "06:30",
-      endTime: "07:15",
-      maxCapacity: 20,
-      isActive: true,
-      description: "Instructor-led endurance and tempo work before the day begins."
-    },
-    {
-      name: "Spin Class",
-      classTypeHandle: "spin",
-      instructorHandle: "emily-chen",
-      dayOfWeek: "saturday",
-      startTime: "09:00",
-      endTime: "09:45",
-      maxCapacity: 20,
-      isActive: true,
-      description: "Weekend energy with high tempo and stronger studio atmosphere."
-    },
-    {
-      name: "HIIT Practice",
-      classTypeHandle: "hiit",
-      instructorHandle: "mike-rodriguez",
+      name: "Reformer Flow",
+      classTypeHandle: "flow",
+      instructorHandle: "celia-hart",
+      roomHandle: "harbour-reformer",
       dayOfWeek: "monday",
-      startTime: "18:00",
-      endTime: "18:30",
-      maxCapacity: 12,
-      isActive: true,
-      description: "Fast conditioning work with clear rounds and no wasted motion."
-    },
-    {
-      name: "HIIT Practice",
-      classTypeHandle: "hiit",
-      instructorHandle: "mike-rodriguez",
-      dayOfWeek: "wednesday",
-      startTime: "18:00",
-      endTime: "18:30",
-      maxCapacity: 12,
-      isActive: true,
-      description: "Midweek power and output for members chasing measurable progress."
-    },
-    {
-      name: "HIIT Practice",
-      classTypeHandle: "hiit",
-      instructorHandle: "mike-rodriguez",
-      dayOfWeek: "friday",
-      startTime: "18:00",
-      endTime: "18:30",
-      maxCapacity: 12,
-      isActive: true,
-      description: "Finish strong with a dense, coached conditioning block."
-    },
-    {
-      name: "Pilates",
-      classTypeHandle: "pilates",
-      instructorHandle: "sarah-johnson",
-      dayOfWeek: "tuesday",
-      startTime: "09:00",
-      endTime: "10:00",
+      startTime: "08:00",
+      endTime: "08:50",
       maxCapacity: 10,
       isActive: true,
-      description: "Core-focused movement for posture, control, and lower-impact strength."
+      description: ""
     },
     {
-      name: "Pilates",
-      classTypeHandle: "pilates",
-      instructorHandle: "sarah-johnson",
+      name: "Reformer Strength",
+      classTypeHandle: "strength",
+      instructorHandle: "noor-ellis",
+      roomHandle: "east-reformer",
+      dayOfWeek: "monday",
+      startTime: "10:00",
+      endTime: "10:50",
+      maxCapacity: 12,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Jumpboard",
+      classTypeHandle: "jumpboard",
+      instructorHandle: "ines-marlow",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "monday",
+      startTime: "12:00",
+      endTime: "12:45",
+      maxCapacity: 10,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Tower",
+      classTypeHandle: "tower",
+      instructorHandle: "maya-chen",
+      roomHandle: "east-tower",
+      dayOfWeek: "monday",
+      startTime: "15:00",
+      endTime: "15:55",
+      maxCapacity: 6,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Mat",
+      classTypeHandle: "mat",
+      instructorHandle: "leila-brooks",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "monday",
+      startTime: "17:00",
+      endTime: "17:45",
+      maxCapacity: 14,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Pre and Postnatal Reformer",
+      classTypeHandle: "prenatal",
+      instructorHandle: "amara-reed",
+      roomHandle: "east-reformer",
+      dayOfWeek: "monday",
+      startTime: "19:30",
+      endTime: "20:20",
+      maxCapacity: 12,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Reformer Foundations",
+      classTypeHandle: "foundations",
+      instructorHandle: "celia-hart",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "tuesday",
+      startTime: "06:00",
+      endTime: "06:50",
+      maxCapacity: 10,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Reformer Flow",
+      classTypeHandle: "flow",
+      instructorHandle: "noor-ellis",
+      roomHandle: "east-reformer",
+      dayOfWeek: "tuesday",
+      startTime: "08:00",
+      endTime: "08:50",
+      maxCapacity: 12,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Reformer Strength",
+      classTypeHandle: "strength",
+      instructorHandle: "ines-marlow",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "tuesday",
+      startTime: "10:00",
+      endTime: "10:50",
+      maxCapacity: 10,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Jumpboard",
+      classTypeHandle: "jumpboard",
+      instructorHandle: "maya-chen",
+      roomHandle: "east-reformer",
+      dayOfWeek: "tuesday",
+      startTime: "12:00",
+      endTime: "12:45",
+      maxCapacity: 12,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Tower",
+      classTypeHandle: "tower",
+      instructorHandle: "leila-brooks",
+      roomHandle: "east-tower",
+      dayOfWeek: "tuesday",
+      startTime: "15:00",
+      endTime: "15:55",
+      maxCapacity: 6,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Mat",
+      classTypeHandle: "mat",
+      instructorHandle: "amara-reed",
+      roomHandle: "east-reformer",
+      dayOfWeek: "tuesday",
+      startTime: "17:00",
+      endTime: "17:45",
+      maxCapacity: 14,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Pre and Postnatal Reformer",
+      classTypeHandle: "prenatal",
+      instructorHandle: "celia-hart",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "tuesday",
+      startTime: "19:30",
+      endTime: "20:20",
+      maxCapacity: 10,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Reformer Foundations",
+      classTypeHandle: "foundations",
+      instructorHandle: "noor-ellis",
+      roomHandle: "east-reformer",
+      dayOfWeek: "wednesday",
+      startTime: "06:00",
+      endTime: "06:50",
+      maxCapacity: 12,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Reformer Flow",
+      classTypeHandle: "flow",
+      instructorHandle: "ines-marlow",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "wednesday",
+      startTime: "08:00",
+      endTime: "08:50",
+      maxCapacity: 10,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Reformer Strength",
+      classTypeHandle: "strength",
+      instructorHandle: "maya-chen",
+      roomHandle: "east-reformer",
+      dayOfWeek: "wednesday",
+      startTime: "10:00",
+      endTime: "10:50",
+      maxCapacity: 12,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Jumpboard",
+      classTypeHandle: "jumpboard",
+      instructorHandle: "leila-brooks",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "wednesday",
+      startTime: "12:00",
+      endTime: "12:45",
+      maxCapacity: 10,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Tower",
+      classTypeHandle: "tower",
+      instructorHandle: "amara-reed",
+      roomHandle: "east-tower",
+      dayOfWeek: "wednesday",
+      startTime: "15:00",
+      endTime: "15:55",
+      maxCapacity: 6,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Mat",
+      classTypeHandle: "mat",
+      instructorHandle: "celia-hart",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "wednesday",
+      startTime: "17:00",
+      endTime: "17:45",
+      maxCapacity: 14,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Pre and Postnatal Reformer",
+      classTypeHandle: "prenatal",
+      instructorHandle: "noor-ellis",
+      roomHandle: "east-reformer",
+      dayOfWeek: "wednesday",
+      startTime: "19:30",
+      endTime: "20:20",
+      maxCapacity: 12,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Reformer Foundations",
+      classTypeHandle: "foundations",
+      instructorHandle: "ines-marlow",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "thursday",
+      startTime: "06:00",
+      endTime: "06:50",
+      maxCapacity: 10,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Reformer Flow",
+      classTypeHandle: "flow",
+      instructorHandle: "maya-chen",
+      roomHandle: "east-reformer",
+      dayOfWeek: "thursday",
+      startTime: "08:00",
+      endTime: "08:50",
+      maxCapacity: 12,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Reformer Strength",
+      classTypeHandle: "strength",
+      instructorHandle: "leila-brooks",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "thursday",
+      startTime: "10:00",
+      endTime: "10:50",
+      maxCapacity: 10,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Jumpboard",
+      classTypeHandle: "jumpboard",
+      instructorHandle: "amara-reed",
+      roomHandle: "east-reformer",
+      dayOfWeek: "thursday",
+      startTime: "12:00",
+      endTime: "12:45",
+      maxCapacity: 12,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Tower",
+      classTypeHandle: "tower",
+      instructorHandle: "celia-hart",
+      roomHandle: "east-tower",
+      dayOfWeek: "thursday",
+      startTime: "15:00",
+      endTime: "15:55",
+      maxCapacity: 6,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Mat",
+      classTypeHandle: "mat",
+      instructorHandle: "noor-ellis",
+      roomHandle: "east-reformer",
+      dayOfWeek: "thursday",
+      startTime: "17:00",
+      endTime: "17:45",
+      maxCapacity: 14,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Pre and Postnatal Reformer",
+      classTypeHandle: "prenatal",
+      instructorHandle: "ines-marlow",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "thursday",
+      startTime: "19:30",
+      endTime: "20:20",
+      maxCapacity: 10,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Reformer Foundations",
+      classTypeHandle: "foundations",
+      instructorHandle: "maya-chen",
+      roomHandle: "east-reformer",
+      dayOfWeek: "friday",
+      startTime: "06:00",
+      endTime: "06:50",
+      maxCapacity: 12,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Reformer Flow",
+      classTypeHandle: "flow",
+      instructorHandle: "leila-brooks",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "friday",
+      startTime: "08:00",
+      endTime: "08:50",
+      maxCapacity: 10,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Reformer Strength",
+      classTypeHandle: "strength",
+      instructorHandle: "amara-reed",
+      roomHandle: "east-reformer",
+      dayOfWeek: "friday",
+      startTime: "10:00",
+      endTime: "10:50",
+      maxCapacity: 12,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Jumpboard",
+      classTypeHandle: "jumpboard",
+      instructorHandle: "celia-hart",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "friday",
+      startTime: "12:00",
+      endTime: "12:45",
+      maxCapacity: 10,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Tower",
+      classTypeHandle: "tower",
+      instructorHandle: "noor-ellis",
+      roomHandle: "east-tower",
+      dayOfWeek: "friday",
+      startTime: "15:00",
+      endTime: "15:55",
+      maxCapacity: 6,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Mat",
+      classTypeHandle: "mat",
+      instructorHandle: "ines-marlow",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "friday",
+      startTime: "17:00",
+      endTime: "17:45",
+      maxCapacity: 14,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Pre and Postnatal Reformer",
+      classTypeHandle: "prenatal",
+      instructorHandle: "maya-chen",
+      roomHandle: "east-reformer",
+      dayOfWeek: "friday",
+      startTime: "19:30",
+      endTime: "20:20",
+      maxCapacity: 12,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Reformer Foundations",
+      classTypeHandle: "foundations",
+      instructorHandle: "leila-brooks",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "saturday",
+      startTime: "06:00",
+      endTime: "06:50",
+      maxCapacity: 10,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Reformer Flow",
+      classTypeHandle: "flow",
+      instructorHandle: "amara-reed",
+      roomHandle: "east-reformer",
+      dayOfWeek: "saturday",
+      startTime: "08:00",
+      endTime: "08:50",
+      maxCapacity: 12,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Reformer Strength",
+      classTypeHandle: "strength",
+      instructorHandle: "celia-hart",
+      roomHandle: "harbour-reformer",
       dayOfWeek: "saturday",
       startTime: "10:00",
-      endTime: "11:00",
+      endTime: "10:50",
       maxCapacity: 10,
       isActive: true,
-      description: "Weekend movement quality with guided pace and technique."
+      description: ""
     },
     {
-      name: "Zumba",
-      classTypeHandle: "zumba",
-      instructorHandle: "emily-chen",
-      dayOfWeek: "wednesday",
-      startTime: "19:00",
-      endTime: "20:00",
-      maxCapacity: 25,
+      name: "Jumpboard",
+      classTypeHandle: "jumpboard",
+      instructorHandle: "noor-ellis",
+      roomHandle: "east-reformer",
+      dayOfWeek: "saturday",
+      startTime: "12:00",
+      endTime: "12:45",
+      maxCapacity: 12,
       isActive: true,
-      description: "A music-driven format for cardio, coordination, and community energy."
+      description: ""
     },
     {
-      name: "Zumba",
-      classTypeHandle: "zumba",
-      instructorHandle: "emily-chen",
-      dayOfWeek: "friday",
-      startTime: "19:00",
-      endTime: "20:00",
-      maxCapacity: 25,
+      name: "Tower",
+      classTypeHandle: "tower",
+      instructorHandle: "ines-marlow",
+      roomHandle: "east-tower",
+      dayOfWeek: "saturday",
+      startTime: "15:00",
+      endTime: "15:55",
+      maxCapacity: 6,
       isActive: true,
-      description: "High-energy end-of-week movement with strong member momentum."
+      description: ""
     },
     {
-      name: "Boxing",
-      classTypeHandle: "boxing",
-      instructorHandle: "mike-rodriguez",
-      dayOfWeek: "tuesday",
-      startTime: "18:00",
-      endTime: "18:45",
+      name: "Mat",
+      classTypeHandle: "mat",
+      instructorHandle: "maya-chen",
+      roomHandle: "east-reformer",
+      dayOfWeek: "saturday",
+      startTime: "17:00",
+      endTime: "17:45",
+      maxCapacity: 14,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Pre and Postnatal Reformer",
+      classTypeHandle: "prenatal",
+      instructorHandle: "leila-brooks",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "saturday",
+      startTime: "19:30",
+      endTime: "20:20",
       maxCapacity: 10,
       isActive: true,
-      description: "Technique, footwork, and conditioning with strong instructor attention."
+      description: ""
     },
     {
-      name: "Boxing",
-      classTypeHandle: "boxing",
-      instructorHandle: "mike-rodriguez",
-      dayOfWeek: "thursday",
-      startTime: "18:00",
-      endTime: "18:45",
+      name: "Reformer Foundations",
+      classTypeHandle: "foundations",
+      instructorHandle: "amara-reed",
+      roomHandle: "east-reformer",
+      dayOfWeek: "sunday",
+      startTime: "06:00",
+      endTime: "06:50",
+      maxCapacity: 12,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Reformer Flow",
+      classTypeHandle: "flow",
+      instructorHandle: "celia-hart",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "sunday",
+      startTime: "08:00",
+      endTime: "08:50",
       maxCapacity: 10,
       isActive: true,
-      description: "Sharp combinations, aerobic work, and repeatable skill building."
+      description: ""
+    },
+    {
+      name: "Reformer Strength",
+      classTypeHandle: "strength",
+      instructorHandle: "noor-ellis",
+      roomHandle: "east-reformer",
+      dayOfWeek: "sunday",
+      startTime: "10:00",
+      endTime: "10:50",
+      maxCapacity: 12,
+      isActive: true,
+      description: ""
+    },
+    {
+      name: "Jumpboard",
+      classTypeHandle: "jumpboard",
+      instructorHandle: "ines-marlow",
+      roomHandle: "harbour-reformer",
+      dayOfWeek: "sunday",
+      startTime: "12:00",
+      endTime: "12:45",
+      maxCapacity: 10,
+      isActive: true,
+      description: ""
     }
   ],
   paymentProviders: [
@@ -17491,7 +18063,8 @@ var studioSettingsSchema = import_zod.z.object({
   participationTerms: optionalText(5e4),
   rating: import_zod.z.number().min(0).max(5).nullable().optional(),
   reviewCount: import_zod.z.number().int().min(0).max(1e6).optional(),
-  heroImageUrl: localImage
+  heroImageUrl: localImage,
+  dropInPrice: import_zod.z.number().int().min(0).optional()
 }).strict();
 var locationSchema = import_zod.z.object({
   name: shortText,
@@ -17509,7 +18082,12 @@ var membershipTierSchema = import_zod.z.object({
   personalTrainingSessions: import_zod.z.number().int().min(0).max(1e3).default(0),
   freezeAllowed: import_zod.z.boolean().default(false),
   contractLength: import_zod.z.number().int().min(0).max(120).default(0),
-  description: optionalText().default("")
+  description: optionalText().default(""),
+  maxBookingsPerDay: import_zod.z.number().int().min(0).optional(),
+  maxBookingsPerMonth: import_zod.z.number().int().min(0).optional(),
+  advanceBookingDays: import_zod.z.number().int().min(1).optional(),
+  offPeakOnly: import_zod.z.boolean().optional(),
+  cancelNoticeDays: import_zod.z.number().int().min(0).optional()
 }).strict();
 var equipment = import_zod.z.enum([
   "mat",
@@ -17524,6 +18102,10 @@ var equipment = import_zod.z.enum([
 ]);
 var classTypeSchema = import_zod.z.object({
   handle,
+  apparatus: import_zod.z.string().optional(),
+  capacityMode: import_zod.z.enum(["pick_a_spot", "first_come"]).optional(),
+  requiresIntro: import_zod.z.boolean().optional(),
+  isIntroClass: import_zod.z.boolean().optional(),
   name: shortText,
   difficulty: import_zod.z.enum(["beginner", "intermediate", "advanced", "all-levels"]).default("all-levels"),
   duration: import_zod.z.number().int().min(1).max(1440),
@@ -17534,6 +18116,8 @@ var classTypeSchema = import_zod.z.object({
 var instructorSchema = import_zod.z.object({
   handle,
   firstName: shortText,
+  level: import_zod.z.enum(["standard", "senior", "master"]).optional(),
+  apparatus: import_zod.z.array(import_zod.z.string()).optional(),
   lastName: shortText,
   email: import_zod.z.string().trim().email().max(320).refine(
     (value) => value.endsWith("@example.invalid"),
@@ -17550,6 +18134,7 @@ var scheduleSchema = import_zod.z.object({
   name: shortText,
   classTypeHandle: handle,
   instructorHandle: handle,
+  roomHandle: handle.optional(),
   dayOfWeek: import_zod.z.enum(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]),
   startTime: time,
   endTime: time,
@@ -17577,11 +18162,11 @@ var studioOnboardingSeedSchema = import_zod.z.object({
   schedules: import_zod.z.array(scheduleSchema).min(1).max(200),
   paymentProviders: import_zod.z.array(paymentProviderSchema).length(1)
 }).strict().superRefine((data, context) => {
-  const unique = (items, field, path) => {
+  const unique = (items, field, path2) => {
     const seen = /* @__PURE__ */ new Set();
     items.forEach((item, index) => {
       const value = item[field];
-      if (seen.has(value)) context.addIssue({ code: import_zod.z.ZodIssueCode.custom, path: [path, index, field], message: `${field} must be unique` });
+      if (seen.has(value)) context.addIssue({ code: import_zod.z.ZodIssueCode.custom, path: [path2, index, field], message: `${field} must be unique` });
       seen.add(value);
     });
   };
@@ -17801,16 +18386,16 @@ function resolveOnboardingSeed(template, customData) {
   }
   const canonical = parseStudioOnboardingSeed(seed_default);
   if (template === "full") return canonical;
-  const classTypes = canonical.classTypes.filter((item) => item.handle === "yoga");
+  const classTypes = canonical.classTypes.filter((item) => item.handle === "foundations");
   const classTypeHandles = new Set(classTypes.map((item) => item.handle));
-  const instructors = canonical.instructors.filter((item) => item.handle === "sarah-johnson").map((item) => ({
+  const instructors = canonical.instructors.filter((item) => item.handle === "amara-reed").map((item) => ({
     ...item,
     teachesClassTypes: item.teachesClassTypes.filter((classTypeHandle) => classTypeHandles.has(classTypeHandle))
   }));
   const instructorHandles = new Set(instructors.map((item) => item.handle));
   return {
     ...canonical,
-    membershipTiers: canonical.membershipTiers.filter((item) => item.handle === "basic-monthly"),
+    membershipTiers: canonical.membershipTiers.filter((item) => item.handle === "four"),
     classTypes,
     instructors,
     schedules: canonical.schedules.filter(
@@ -17985,9 +18570,6 @@ async function runDeterministicOnboarding(_root, args, context) {
       classTypes[classTypeHandle] = existing ? adopted("classType", existing.id) : created("classType", String((await sudo.query.ClassType.createOne({ data: { ...classTypeInput, description: documentValue(classType.description), organization: { connect: { id: organizationId } } }, query: "id" })).id));
     }
     manifest.records.classTypes = classTypes;
-    if (process.env.STUDIO_DATABASE_TESTS === "true" && process.env.STUDIO_ONBOARDING_INJECT_FAILURE === "true") {
-      throw new Error("Injected onboarding recovery failure");
-    }
     const roles = await tx.role.findMany({ where: { organizationId }, take: 200 });
     const bounded = roles.find((role) => Object.entries(BOUNDED_INSTRUCTOR_ROLE).every(([key, value]) => role[key] === value));
     let instructorRoleId;
@@ -18020,22 +18602,55 @@ async function runDeterministicOnboarding(_root, args, context) {
         specialties: instructor.specialties ?? [],
         certifications: instructor.certifications ?? [],
         photo: instructor.photo ?? "",
-        isActive: instructor.isActive ?? true
+        isActive: instructor.isActive ?? true,
+        level: instructor.level || "standard",
+        apparatus: instructor.apparatus || ["reformer"]
       }, query: "id" })).id));
     }
     manifest.records.instructors = instructors;
+    const roomRows = {};
+    if (template !== "custom") {
+      const harbour = await tx.location.findFirst({ where: { organizationId, name: "Marlowe Harbour" } }) || await tx.location.create({ data: { organizationId, name: "Marlowe Harbour", isActive: true } });
+      for (const [handle2, name, siteId, apparatus, count] of [
+        ["east-reformer", "Reformer Room", locationId, "reformer", 12],
+        ["east-tower", "Tower Room", locationId, "tower", 6],
+        ["harbour-reformer", "Reformer Room", harbour.id, "reformer", 10],
+        ["harbour-private", "Private Suite", harbour.id, "reformer", 3]
+      ]) {
+        const room = await tx.room.findFirst({ where: { organizationId, locationId: siteId, name } }) || await tx.room.create({ data: { organizationId, locationId: siteId, name, capacity: count, layout: { width: 6, height: 2, instructor: { x: 2, y: 2 }, door: { x: 0, y: 2 } } } });
+        roomRows[handle2] = { id: room.id, locationId: siteId };
+        for (let n = 1; n <= count; n++) {
+          const kind = handle2 === "harbour-private" ? ["reformer", "cadillac", "chair"][n - 1] : apparatus;
+          if (!await tx.spot.findFirst({ where: { roomId: room.id, number: n } })) await tx.spot.create({ data: { organizationId, roomId: room.id, number: n, label: `${kind} ${n}`, apparatus: kind, x: (n - 1) % 6, y: Math.floor((n - 1) / 6) } });
+        }
+      }
+      for (const [name, quantity, price, validDays, introOnly, kind] of [
+        ["Intro: 3 Classes", 3, 5900, 14, true, "group"],
+        ["5 Classes", 5, 18500, 60, false, "group"],
+        ["10 Classes", 10, 36e3, 90, false, "group"],
+        ["20 Classes", 20, 68e3, 180, false, "group"],
+        ["5 Privates", 5, 52500, 90, false, "private"]
+      ]) if (!await tx.classPack.findFirst({ where: { organizationId, name } })) await tx.classPack.create({ data: { organizationId, name, quantity, price, validDays, introOnly, firstTimersOnly: introOnly, kind } });
+      for (const [name, capacity, prices, creditKind] of [["Private", 1, { standard: 11e3, senior: 13e3, master: 16e3 }, "private"], ["Duet", 2, { standard: 14e3, senior: 14e3, master: 14e3 }, "duet"], ["Trio", 3, { standard: 21e3, senior: 21e3, master: 21e3 }, "duet"]]) if (!await tx.sessionType.findFirst({ where: { organizationId, name } })) await tx.sessionType.create({ data: { organizationId, name, capacity, prices, creditKind, splitPayment: capacity > 1 } });
+      for (const instructorId of Object.values(instructors)) {
+        if (!await tx.payRate.findFirst({ where: { organizationId, instructorId } })) await tx.payRate.create({ data: { organizationId, instructorId, effectiveFrom: /* @__PURE__ */ new Date(), classBase: 4e3, perHeadBonus: 500, bonusAbove: 5, floor: 4e3, privateAmount: 5500, duetAmount: 7e3, trioAmount: 9e3, hourlyAmount: 2200 } });
+        for (const siteId of [locationId, harbour.id]) for (let day = 0; day < 7; day++) if (!await tx.instructorAvailability.findFirst({ where: { organizationId, instructorId, locationId: siteId, dayOfWeek: day } })) await tx.instructorAvailability.create({ data: { organizationId, instructorId, locationId: siteId, type: "recurring", dayOfWeek: day, startTime: "06:00", endTime: "21:00", isAvailable: true } });
+      }
+      for (const [name, sku, price] of [["Grip Socks", "GRIP-SOCKS", 1600], ["Water", "WATER", 300]]) if (!await tx.retailItem.findFirst({ where: { organizationId, sku } })) await tx.retailItem.create({ data: { organizationId, locationId, name, sku, unitAmount: price, stockOnHand: 0 } });
+    }
     const schedules = [];
     for (const schedule of onboardingSeed.schedules) {
       const instructorId = requiredSeedId(instructors[schedule.instructorHandle], `instructor ${schedule.instructorHandle}`);
       const classTypeId = requiredSeedId(classTypes[schedule.classTypeHandle], `class type ${schedule.classTypeHandle}`);
-      const { instructorHandle: _instructorHandle, classTypeHandle: _classTypeHandle, ...scheduleInput } = schedule;
+      const { instructorHandle: _instructorHandle, classTypeHandle: _classTypeHandle, roomHandle: _roomHandle, ...scheduleInput } = schedule;
       const existing = await tx.classSchedule.findFirst({ where: { organizationId, name: schedule.name, dayOfWeek: schedule.dayOfWeek, startTime: schedule.startTime, instructorId }, select: { id: true, isActive: true } });
       const id = existing ? adopted("classSchedule", existing.id) : created("classSchedule", String((await sudo.query.ClassSchedule.createOne({ data: {
         ...scheduleInput,
         organization: { connect: { id: organizationId } },
         instructor: { connect: { id: instructorId } },
         classType: { connect: { id: classTypeId } },
-        location: { connect: { id: locationId } }
+        location: { connect: { id: roomRows[schedule.roomHandle || "east-reformer"]?.locationId || locationId } },
+        ...roomRows[schedule.roomHandle || "east-reformer"] ? { resource: { connect: { id: roomRows[schedule.roomHandle || "east-reformer"].id } } } : {}
       }, query: "id" })).id));
       schedules.push({ id, name: schedule.name, dayOfWeek: schedule.dayOfWeek, startTime: schedule.startTime, isActive: existing ? existing.isActive : schedule.isActive !== false });
     }
@@ -18080,7 +18695,7 @@ async function runDeterministicOnboarding(_root, args, context) {
     await tx.user.updateMany({ where: { id: userId, organizationId }, data: { onboardingStatus: "completed" } });
     const readiness = await onboardingReadiness(txContext, tx, organizationId, manifest);
     return { success: true, organizationId, runId: saved.id, instanceCount, readiness, skippedSessions: manifest.skippedSessions };
-  }, { maxWait: 3e4, timeout: 12e4 });
+  }, { maxWait: 3e4, timeout: Math.max(12e4, Number(process.env.DATABASE_TRANSACTION_TIMEOUT_MS) || 0) });
 }
 
 // features/keystone/mutations/memberRegistration.ts
@@ -18138,13 +18753,19 @@ async function ensureBoundedMemberRole(context, organizationId) {
   });
 }
 
+// lib/public-signup.ts
+function publicSignupsAllowed(env = process.env) {
+  return env.PUBLIC_MEMBER_SIGNUPS_ALLOWED?.trim().toLowerCase() !== "false";
+}
+
 // features/keystone/mutations/memberRegistration.ts
+init_publicStudio();
 var emailPattern2 = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function signupError(code, message) {
   return new import_graphql2.GraphQLError(message, { extensions: { code } });
 }
 async function registerMember(_root, args, context) {
-  if (process.env.PUBLIC_MEMBER_SIGNUPS_ALLOWED !== "true") {
+  if (!publicSignupsAllowed()) {
     throw signupError("SIGNUP_UNAVAILABLE", "Public signup is not enabled");
   }
   const input = args.data;
@@ -18159,12 +18780,9 @@ async function registerMember(_root, args, context) {
   if (isKnownSource(requestClientSource(context.req)) && !await consumeAuthAttempt(context.prisma, budgetKey("signup-source", requestClientSource(context.req)), 20, 60 * 60 * 1e3) || !await consumeAuthAttempt(context.prisma, budgetKey("signup", email, requestClientSource(context.req)), 5, 60 * 60 * 1e3)) {
     throw signupError("RATE_LIMITED", "Too many signup attempts. Try again later");
   }
-  const organizationId = process.env.PUBLIC_MEMBER_SIGNUP_ORGANIZATION_ID?.trim();
-  if (!organizationId) throw signupError("SIGNUP_UNAVAILABLE", "Public signup is not available");
-  const storefrontOrganizationId = process.env.STOREFRONT_ORGANIZATION_ID?.trim();
-  if (!storefrontOrganizationId || storefrontOrganizationId !== organizationId) {
-    throw signupError("SIGNUP_UNAVAILABLE", "Public signup is not available");
-  }
+  const storefront = await configuredStorefrontOrganization(context);
+  if (!storefront?.salesOpen) throw signupError("SIGNUP_UNAVAILABLE", "Public signup is not available");
+  const organizationId = storefront.id;
   return context.transaction(async (transactionContext) => {
     const prisma = guardKeystonePrismaResults(transactionContext.prisma);
     const sudo = transactionContext.sudo();
@@ -19201,9 +19819,9 @@ init_clientSource();
 init_publicStudio();
 var referencePattern = /^STUDIO-\d{8}-[A-F0-9]{8}$/;
 function sourcePathOf(value) {
-  const path = value?.trim() || "";
-  if (!path.startsWith("/") || path.startsWith("//") || path.length > 300 || /[\u0000-\u001f\u007f\\]/.test(path)) return "";
-  return path;
+  const path2 = value?.trim() || "";
+  if (!path2.startsWith("/") || path2.startsWith("//") || path2.length > 300 || /[\u0000-\u001f\u007f\\]/.test(path2)) return "";
+  return path2;
 }
 async function emailStaffCopy(message) {
   if (!mailDeliveryEnabled()) return;
@@ -19684,7 +20302,7 @@ async function getTrainingWorkspace(_root, { skip = 0, cardSkip = 0, availabilit
   const memberSearch = search ? { OR: [{ name: { contains: search, mode: "insensitive" } }, { email: { contains: search, mode: "insensitive" } }] } : {};
   const [packages, appointments, instructorRows, locationRows, resourceRows, availabilityRows, memberRows, timeZone] = await Promise.all([
     tx.trainingPackage.findMany({ where: memberScope, orderBy: [{ purchasedAt: "desc" }, { id: "asc" }], take: 51, skip, select: { id: true, memberId: true, locationId: true, serviceName: true, durationMinutes: true, totalCredits: true, creditsRemaining: true, amount: true, currencyCode: true, expiresAt: true, status: true, terms: true, refundAmount: true } }),
-    tx.appointment.findMany({ where: { ...where, ...actor2.canManageAppointments ? {} : { OR: [{ memberId: member?.id || "__no_member__" }, ...actor2.isInstructor ? [{ instructor: { userId: actor2.userId, isActive: true } }] : []] } }, orderBy: [{ startTime: "desc" }, { id: "asc" }], take: 51, skip, include: { instructor: { select: { userId: true } } } }),
+    tx.appointment.findMany({ where: { ...where, ...actor2.canManageAppointments ? {} : { OR: [{ memberId: member?.id || "__no_member__" }, { attendees: { some: { memberId: member?.id || "__no_member__" } } }, ...actor2.isInstructor ? [{ instructor: { userId: actor2.userId, isActive: true } }] : []] } }, orderBy: [{ startTime: "desc" }, { id: "asc" }], take: 51, skip, include: { instructor: { select: { userId: true } }, attendees: { where: { memberId: member?.id || "__no_member__" }, take: 1, select: { id: true, amount: true, status: true } } } }),
     tx.instructor.findMany({ where: { ...where, isActive: true }, take: 501, orderBy: { id: "asc" }, select: { id: true, userId: true, user: { select: { name: true } } } }),
     tx.location.findMany({ where: { ...where, isActive: true }, take: 501, orderBy: [{ name: "asc" }, { id: "asc" }], select: { id: true, name: true } }),
     tx.room.findMany({ where: { ...where, isActive: true }, take: 501, orderBy: [{ name: "asc" }, { id: "asc" }], select: { id: true, name: true, locationId: true } }),
@@ -19723,6 +20341,8 @@ async function getTrainingWorkspace(_root, { skip = 0, cardSkip = 0, availabilit
     packages: packages.slice(0, 50).map((row) => ({ ...row, memberName: personName.get(row.memberId) ?? null })),
     appointments: appointments.slice(0, 50).map((row) => ({
       ...appointmentProjection(row),
+      // The signed-in client's own share of a paid session, so they can pay it from their account.
+      myShare: row.attendees?.[0] ? { attendeeId: row.attendees[0].id, amount: row.attendees[0].amount, status: row.attendees[0].status } : null,
       memberName: personName.get(row.memberId) ?? null,
       allowedTransitions: allowedAppointmentTransitions(row.status, { canManage: actor2.canManageAppointments, isOwnCoach: Boolean(actor2.isInstructor && ownCoach.get(row.instructorId)), isOwnMember: row.memberId === member?.id })
     })),
@@ -19800,6 +20420,7 @@ var trainingWorkspaceTypeDefs = `
   extend type Mutation {
     bookAppointment(data: JSON!): JSON!
     settleAppointmentShare(data: JSON!): JSON!
+    sellAtDesk(data: JSON!): JSON!
     startAppointmentCheckout(attendeeId: ID!): JSON!
     completeAppointmentCheckout(providerSessionId: String!): JSON!
     rescheduleAppointment(data: JSON!): JSON!
@@ -20167,6 +20788,82 @@ async function closeRetail(_r, { data }, context) {
 
 // features/keystone/mutations/index.ts
 init_fees2();
+
+// features/keystone/mutations/deskSales.ts
+init_currentRoleActor();
+init_prisma_result();
+init_membership_credits();
+init_classCapacity();
+async function sellAtDesk(_r, { data }, context) {
+  const actor2 = await currentRoleActor(context);
+  if (!actor2.canManageAllRecords && !actor2.canManageCheckIns) throw new Error("Desk sales permission required");
+  const d = data || {};
+  if (!["cash", "terminal", "bank_transfer"].includes(d.method)) throw new Error("Select cash, terminal or bank transfer");
+  if (!String(d.reference || "").trim()) throw new Error("A receipt or settlement reference is required");
+  if (!String(d.idempotencyKey || "").trim() || d.idempotencyKey.length > 200) throw new Error("A request key is required");
+  if (!Number.isSafeInteger(d.receivedAmount) || d.receivedAmount < 0) throw new Error("Enter the actual received amount in minor currency units");
+  const db = guardKeystonePrismaResults(context.prisma);
+  if (d.purpose === "retail") {
+    const retailActor = { ...actor2, canManageRetail: true };
+    const quote = await quoteRetailSaleAtomic(db, { locationId: d.locationId, lines: d.lines }, retailActor);
+    return sellRetailAtomic(db, { locationId: d.locationId, lines: d.lines, quoteToken: quote.quoteToken, requestKey: d.idempotencyKey, tender: d.method === "cash" ? "cash" : "external", paymentReference: d.reference, settledAmount: d.receivedAmount }, retailActor);
+  }
+  return db.$transaction(async (tx) => {
+    await lockTransactionKey(tx, `desk-sale:${actor2.organizationId}:${d.idempotencyKey}`);
+    const requestHash = hashAppointmentRequest(d);
+    const reference = `desk:${actor2.organizationId}:${d.idempotencyKey}`;
+    const existing = await tx.payment.findFirst({ where: { organizationId: actor2.organizationId, stripePaymentIntentId: reference } });
+    if (existing) {
+      if (existing.metadata?.requestHash !== requestHash) throw new Error("Sale key was already used with different details");
+      return { paymentId: existing.id, ...existing.metadata.result, reused: true };
+    }
+    const member = await tx.member.findFirst({ where: { id: d.memberId, organizationId: actor2.organizationId, status: "active" } });
+    if (!member?.userId) throw new Error("An active client with an account is required");
+    if (d.purpose !== "drop_in") await lockTransactionKey(tx, `member:${member.id}`);
+    const settings = await tx.studioSettings.findFirst({ where: { organizationId: actor2.organizationId } });
+    const currencyCode = settings?.currencyCode || "USD";
+    let expected, pack = null, tier = null, instance = null;
+    if (d.purpose === "pack") {
+      pack = await tx.classPack.findFirst({ where: { id: d.classPackId, organizationId: actor2.organizationId, isActive: true } });
+      if (!pack) throw new Error("Pack not found");
+      await assertPackEligible(tx, actor2.organizationId, member, pack);
+      expected = pack.price;
+    } else if (d.purpose === "membership") {
+      tier = await tx.membershipTier.findFirst({ where: { id: d.membershipTierId, organizationId: actor2.organizationId } });
+      if (!tier) throw new Error("Membership tier not found");
+      if (await tx.membership.count({ where: { organizationId: actor2.organizationId, memberId: member.userId, status: { in: ["active", "frozen", "cancelling", "past_due"] } } })) throw new Error("Client already has a membership; manage it in Billing");
+      expected = Math.round(Number(tier.monthlyPrice) * 100);
+    } else if (d.purpose === "drop_in") {
+      instance = await tx.classInstance.findFirst({ where: { id: d.classInstanceId, organizationId: actor2.organizationId } });
+      if (!instance) throw new Error("Class not found");
+      expected = settings?.dropInPrice ?? 4e3;
+    } else throw new Error("Sale purpose is drop_in, pack, membership or retail");
+    if (d.receivedAmount !== expected) throw new Error(`The received amount must equal the catalogue price: ${expected} ${currencyCode} minor units`);
+    const payment = await tx.payment.create({ data: { organizationId: actor2.organizationId, memberId: member.id, stripePaymentIntentId: reference, amount: expected, currencyCode, purpose: d.purpose, method: d.method, status: "succeeded", recordedById: actor2.userId, metadata: { reference: d.reference, requestHash } } });
+    let result;
+    if (pack) {
+      const { grant } = await grantPack(tx, { organizationId: actor2.organizationId, memberId: member.id, pack, sourceKey: `payment:${payment.id}`, paymentId: payment.id, actorId: actor2.userId });
+      result = { grantId: grant.id };
+    } else if (tier) {
+      const start = /* @__PURE__ */ new Date(), end = new Date(start);
+      const period = tier.billingPeriod || "month";
+      if (period === "month") end.setUTCMonth(end.getUTCMonth() + 1);
+      else end.setUTCDate(end.getUTCDate() + (period === "week" ? 7 : period === "fortnight" ? 14 : 28));
+      const membership = await tx.membership.create({ data: { organizationId: actor2.organizationId, memberId: member.userId, tierId: tier.id, status: "active", startDate: start, nextBillingDate: end, creditPeriodStart: start, creditPeriodEnd: end, billingCycle: "monthly", agreementSnapshot: { ...tier, billingPeriod: period, amount: expected, tender: d.method, renewal: "desk", classCreditsPerMonth: tier.classCreditsPerMonth } } });
+      await ensureMonthlyCreditGrant(tx, { ...membership, tier }, start);
+      result = { membershipId: membership.id, paidThrough: end.toISOString() };
+    } else {
+      const session = await tx.paymentSession.create({ data: { organizationId: actor2.organizationId, userId: member.userId, status: "completed", amount: expected, currencyCode, billingCycle: "drop_in", idempotencyKey: reference, completedAt: /* @__PURE__ */ new Date() } });
+      const booking = await createCapacityControlledBookingInTransaction(tx, { classInstanceId: instance.id, memberId: member.id, actorUserId: actor2.userId, actorOrganizationId: actor2.organizationId, actorCanManageAllRecords: true, capacityMode: "reject", spotId: d.spotId, dropIn: { paymentSessionId: session.id, amount: expected, currencyCode } });
+      await tx.payment.update({ where: { id: payment.id }, data: { paymentSessionId: session.id } });
+      result = { bookingId: booking.bookingId, spotId: booking.spotId };
+    }
+    await tx.payment.update({ where: { id: payment.id }, data: { metadata: { reference: d.reference, requestHash, result } } });
+    return { paymentId: payment.id, ...result, reused: false };
+  });
+}
+
+// features/keystone/mutations/index.ts
 init_rooms();
 
 // features/keystone/mutations/coachProfiles.ts
@@ -20760,6 +21457,7 @@ function extendGraphqlSchema(baseSchema) {
         completePackCheckout,
         startAppointmentCheckout,
         completeAppointmentCheckout,
+        sellAtDesk,
         adjustCredits,
         payFee,
         waiveFee,
@@ -20962,19 +21660,9 @@ function capabilityWarnings() {
   if ((!missing("STRIPE_SECRET_KEY") || process.env.MAIL_ENABLED === "true") && missing("NEXTAUTH_URL")) warnings.push("NEXTAUTH_URL (the public site origin) is required for payment returns and email links");
   if ((process.env.KIOSK_API_TOKEN || process.env.KIOSK_ORGANIZATION_ID) && (missing("KIOSK_API_TOKEN", 32) || missing("KIOSK_ORGANIZATION_ID"))) warnings.push("Kiosk needs both KIOSK_API_TOKEN (32+ characters) and KIOSK_ORGANIZATION_ID; kiosk is unavailable");
   if ((process.env.DISCOVERY_API_KEY || process.env.DISCOVERY_ORGANIZATION_ID || process.env.DISCOVERY_API_SCOPES) && (missing("DISCOVERY_API_KEY", 32) || missing("DISCOVERY_ORGANIZATION_ID") || missing("DISCOVERY_API_SCOPES"))) warnings.push("Partner discovery is partly configured; it stays unavailable");
-  if (missing("QR_CODE_SECRET", 32)) warnings.push("QR_CODE_SECRET is not set; member check-in codes are unavailable");
-  if (process.env.PUBLIC_MEMBER_SIGNUPS_ALLOWED === "true" && (missing("PUBLIC_MEMBER_SIGNUP_ORGANIZATION_ID") || missing("STOREFRONT_ORGANIZATION_ID"))) warnings.push("Public member signup needs PUBLIC_MEMBER_SIGNUP_ORGANIZATION_ID and STOREFRONT_ORGANIZATION_ID; signup is unavailable");
   return warnings;
 }
 if (strictConfig) for (const warning of capabilityWarnings()) console.warn(`[studio config] ${warning}`);
-var bucketName = process.env.S3_BUCKET_NAME || (strictConfig ? "" : "keystone-test");
-var region = process.env.S3_REGION || (strictConfig ? "" : "ap-southeast-2");
-var accessKeyId = process.env.S3_ACCESS_KEY_ID || (strictConfig ? "" : "keystone");
-var secretAccessKey = process.env.S3_SECRET_ACCESS_KEY || (strictConfig ? "" : "keystone");
-var endpoint = process.env.S3_ENDPOINT || (strictConfig ? "" : "https://sfo3.digitaloceanspaces.com");
-if (strictConfig && (!bucketName || !region || !accessKeyId || !secretAccessKey || !endpoint)) {
-  throw new Error("S3 storage configuration is incomplete in strict mode.");
-}
 var { withAuth } = (0, import_auth2.createAuth)({
   listKey: "User",
   identityField: "email",
@@ -21068,19 +21756,8 @@ var keystone_default = withAuth(
       extendPrismaClient: throwKeystonePrismaErrors
     },
     lists: withGraphqlListMaxTake(models),
-    storage: {
-      my_images: {
-        kind: "s3",
-        type: "image",
-        bucketName,
-        region,
-        accessKeyId,
-        secretAccessKey,
-        endpoint,
-        signed: { expiry: 5e3 },
-        forcePathStyle: s3ForcePathStyle(endpoint)
-      }
-    },
+    // A bucket when one is configured; otherwise the server's own disk (UPLOAD_DIR).
+    storage: storageConfig(),
     ui: {
       isAccessAllowed: ({ session }) => permissions.canAccessDashboard({ session })
     },

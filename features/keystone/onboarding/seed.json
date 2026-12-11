@@ -1,8 +1,8 @@
 {
   "studioSettings": {
-    "name": "Kinetic Performance Club",
-    "tagline": "Movement is art. The body of work is you.",
-    "description": "A pilates studio for strength, conditioning, instructor-led classes, recovery, and consistent member routines.",
+    "name": "Marlowe Pilates",
+    "tagline": "Find strength in considered movement.",
+    "description": "Reformer, tower and mat classes, with private and shared sessions at Eastside and Harbour.",
     "address": "123 Fitness Ave, San Francisco, CA 94102",
     "phone": "(415) 555-0100",
     "email": "hello@example.invalid",
@@ -20,80 +20,17 @@
       "sunday": "7:00 AM - 4:00 PM"
     },
     "heroEyebrow": "Performance without compromise",
-    "heroHeadline": "Movement is art.\nThe body of work\nis you.",
-    "heroSubheadline": "Membership access, instructor-led classes, and a reformer room built for consistent work.",
+    "heroHeadline": "A stronger everyday.",
+    "heroSubheadline": "Move with care. Build strength, balance and confidence, one class at a time.",
     "heroPrimaryCtaLabel": "Start membership",
     "heroPrimaryCtaHref": "/join",
     "heroSecondaryCtaLabel": "View schedule",
     "heroSecondaryCtaHref": "/schedule",
     "promoBanner": "Movement is art. The body of work is you.",
     "footerTagline": "Built for focused practice, clear scheduling, and a better member experience.",
-    "copyrightName": "Kinetic Performance Club",
+    "copyrightName": "Marlowe Pilates",
     "facilityHeadline": "Facility systems",
     "facilityDescription": "Strength, conditioning, coached studios, recovery, and member access are configured as one complete practice environment.",
-    "facilityHighlights": [
-      {
-        "title": "Reformer room",
-        "description": "Heavy iron, racks, platforms, and enough load to support real strength work.",
-        "features": [
-          "Power racks",
-          "Olympic platforms",
-          "Free weights",
-          "Cable stations"
-        ]
-      },
-      {
-        "title": "Coached studios",
-        "description": "Dedicated spaces for yoga, spin, HIIT, mobility, and coached group programming.",
-        "features": [
-          "Yoga room",
-          "Spin studio",
-          "HIIT arena",
-          "Mobility space"
-        ]
-      },
-      {
-        "title": "Conditioning zone",
-        "description": "A cardio and conditioning section for intervals, engine work, and pacing.",
-        "features": [
-          "Treadmills",
-          "Rowers",
-          "Bikes",
-          "Ski ergs"
-        ]
-      },
-      {
-        "title": "Recovery spaces",
-        "description": "Locker rooms, showers, and recovery support for members who train hard and stay consistent.",
-        "features": [
-          "Showers",
-          "Sauna",
-          "Steam",
-          "Day lockers"
-        ]
-      },
-      {
-        "title": "Member lounge",
-        "description": "A quieter zone for transitions between practice, meetings, and private sessions.",
-        "features": [
-          "WiFi",
-          "Smoothie bar",
-          "Seating",
-          "Screens"
-        ]
-      },
-      {
-        "title": "Private suite",
-        "description": "Floor space for assessments, private sessions, and progress reviews.",
-        "features": [
-          "Private sessions",
-          "Assessment tools",
-          "Specialty equipment",
-          "Progress tracking"
-        ]
-      }
-    ],
-    "heroStats": [],
     "contactTopics": [
       {
         "title": "Location",
@@ -130,330 +67,877 @@
         ]
       }
     ],
-    "rating": null,
-    "reviewCount": 0,
-    "heroImageUrl": "/images/training-floor.jpg"
+    "heroImageUrl": "/images/training-floor.jpg",
+    "dropInPrice": 4000
   },
   "location": {
-    "name": "Kinetic Performance Club – Main Studio",
-    "address": "123 Fitness Ave, San Francisco, CA 94102",
-    "phone": "(415) 555-0100",
+    "name": "Marlowe Eastside",
+    "address": "",
+    "phone": "",
     "isActive": true
   },
   "membershipTiers": [
     {
-      "handle": "basic-monthly",
-      "name": "Basic Monthly",
-      "monthlyPrice": 29,
-      "annualPrice": 299,
+      "handle": "four",
+      "name": "4 a Month",
+      "monthlyPrice": 139,
+      "annualPrice": 0,
       "classCreditsPerMonth": 4,
-      "guestPasses": 0,
-      "personalTrainingSessions": 0,
-      "freezeAllowed": false,
-      "contractLength": 0,
-      "description": "For self-directed members who want full facility access and a small number of instructor-led classes each month."
+      "freezeAllowed": true,
+      "cancelNoticeDays": 30,
+      "description": "4 a Month"
     },
     {
-      "handle": "premium-monthly",
-      "name": "Unlimited Monthly",
-      "monthlyPrice": 79,
-      "annualPrice": 799,
-      "classCreditsPerMonth": -1,
-      "guestPasses": 0,
-      "personalTrainingSessions": 0,
+      "handle": "eight",
+      "name": "8 a Month",
+      "monthlyPrice": 239,
+      "annualPrice": 0,
+      "classCreditsPerMonth": 8,
       "freezeAllowed": true,
-      "contractLength": 0,
-      "description": "Unlimited coached class booking during staffed facility hours, with the option to freeze provider-backed billing."
+      "cancelNoticeDays": 30,
+      "description": "8 a Month"
+    },
+    {
+      "handle": "unlimited",
+      "name": "Unlimited",
+      "monthlyPrice": 299,
+      "annualPrice": 0,
+      "classCreditsPerMonth": -1,
+      "freezeAllowed": true,
+      "cancelNoticeDays": 30,
+      "description": "Unlimited",
+      "maxBookingsPerDay": 1,
+      "maxBookingsPerMonth": 30,
+      "advanceBookingDays": 21
+    },
+    {
+      "handle": "off-peak",
+      "name": "Off-Peak Unlimited",
+      "monthlyPrice": 219,
+      "annualPrice": 0,
+      "classCreditsPerMonth": -1,
+      "freezeAllowed": true,
+      "cancelNoticeDays": 30,
+      "description": "Off-Peak Unlimited",
+      "maxBookingsPerDay": 1,
+      "maxBookingsPerMonth": 30,
+      "advanceBookingDays": 21,
+      "offPeakOnly": true
     }
   ],
   "classTypes": [
     {
-      "handle": "yoga",
-      "name": "Yoga",
+      "handle": "foundations",
+      "name": "Reformer Foundations",
+      "duration": 50,
+      "apparatus": "reformer",
       "difficulty": "beginner",
-      "duration": 60,
-      "caloriesBurn": 200,
-      "equipmentNeeded": [
-        "mat"
-      ],
-      "description": "Mobility-forward sessions for strength balance, recovery, and consistency."
+      "capacityMode": "pick_a_spot",
+      "requiresIntro": false,
+      "isIntroClass": true,
+      "description": "Reformer Foundations: guided movement for strength and control."
     },
     {
-      "handle": "spin",
-      "name": "Spin Class",
+      "handle": "flow",
+      "name": "Reformer Flow",
+      "duration": 50,
+      "apparatus": "reformer",
+      "difficulty": "all-levels",
+      "capacityMode": "pick_a_spot",
+      "requiresIntro": true,
+      "isIntroClass": false,
+      "description": "Reformer Flow: guided movement for strength and control."
+    },
+    {
+      "handle": "strength",
+      "name": "Reformer Strength",
+      "duration": 50,
+      "apparatus": "reformer",
       "difficulty": "intermediate",
+      "capacityMode": "pick_a_spot",
+      "requiresIntro": false,
+      "isIntroClass": false,
+      "description": "Reformer Strength: guided movement for strength and control."
+    },
+    {
+      "handle": "jumpboard",
+      "name": "Jumpboard",
       "duration": 45,
-      "caloriesBurn": 500,
-      "equipmentNeeded": [
-        "cycling_shoes"
-      ],
-      "description": "High-energy interval rides with instructor-led pacing and strong member energy."
+      "apparatus": "reformer",
+      "difficulty": "all-levels",
+      "capacityMode": "pick_a_spot",
+      "requiresIntro": false,
+      "isIntroClass": false,
+      "description": "Jumpboard: guided movement for strength and control."
     },
     {
-      "handle": "hiit",
-      "name": "HIIT",
-      "difficulty": "advanced",
-      "duration": 30,
-      "caloriesBurn": 400,
-      "equipmentNeeded": [
-        "weights",
-        "kettlebells"
-      ],
-      "description": "Short, intense conditioning blocks for members who want efficient work."
+      "handle": "tower",
+      "name": "Tower",
+      "duration": 55,
+      "apparatus": "tower",
+      "difficulty": "all-levels",
+      "capacityMode": "pick_a_spot",
+      "requiresIntro": false,
+      "isIntroClass": false,
+      "description": "Tower: guided movement for strength and control."
     },
     {
-      "handle": "pilates",
-      "name": "Pilates",
-      "difficulty": "beginner",
-      "duration": 60,
-      "caloriesBurn": 250,
-      "equipmentNeeded": [
-        "mat"
-      ],
-      "description": "Core control, posture, breath, and lower-impact strength development."
-    },
-    {
-      "handle": "zumba",
-      "name": "Zumba",
-      "difficulty": "beginner",
-      "duration": 60,
-      "caloriesBurn": 400,
-      "equipmentNeeded": [],
-      "description": "A music-driven group format built for fun, movement, and consistency."
-    },
-    {
-      "handle": "boxing",
-      "name": "Boxing",
-      "difficulty": "intermediate",
+      "handle": "mat",
+      "name": "Mat",
       "duration": 45,
-      "caloriesBurn": 600,
-      "equipmentNeeded": [
-        "boxing_gloves"
-      ],
-      "description": "Technique, conditioning, and sharp coached combinations in a high-focus format."
+      "apparatus": "mat",
+      "difficulty": "all-levels",
+      "capacityMode": "first_come",
+      "requiresIntro": false,
+      "isIntroClass": false,
+      "description": "Mat: guided movement for strength and control."
+    },
+    {
+      "handle": "prenatal",
+      "name": "Pre and Postnatal Reformer",
+      "duration": 50,
+      "apparatus": "reformer",
+      "difficulty": "all-levels",
+      "capacityMode": "pick_a_spot",
+      "requiresIntro": false,
+      "isIntroClass": false,
+      "description": "Pre and Postnatal Reformer: guided movement for strength and control."
     }
   ],
   "instructors": [
     {
-      "handle": "sarah-johnson",
-      "firstName": "Sarah",
-      "lastName": "Johnson",
-      "email": "sarah.johnson@example.invalid",
+      "handle": "amara-reed",
+      "firstName": "Amara",
+      "lastName": "Reed",
+      "email": "amara.reed@example.invalid",
+      "level": "master",
+      "apparatus": [
+        "reformer",
+        "tower",
+        "chair",
+        "cadillac",
+        "mat"
+      ],
       "specialties": [
-        "Yoga",
         "Pilates"
       ],
       "certifications": [],
-      "bio": "Sarah leads mobility-forward classes that improve strength balance, breathing, and recovery discipline.",
-      "isActive": true,
+      "bio": "Thoughtful, clear instruction with an emphasis on alignment and control.",
       "teachesClassTypes": [
-        "yoga",
-        "pilates"
+        "foundations",
+        "flow",
+        "strength",
+        "jumpboard",
+        "tower",
+        "mat",
+        "prenatal"
       ],
+      "isActive": true,
       "photo": ""
     },
     {
-      "handle": "mike-rodriguez",
-      "firstName": "Mike",
-      "lastName": "Rodriguez",
-      "email": "mike.rodriguez@example.invalid",
+      "handle": "celia-hart",
+      "firstName": "Celia",
+      "lastName": "Hart",
+      "email": "celia.hart@example.invalid",
+      "level": "senior",
+      "apparatus": [
+        "reformer",
+        "tower",
+        "chair",
+        "cadillac",
+        "mat"
+      ],
       "specialties": [
-        "HIIT",
-        "Boxing"
+        "Pilates"
       ],
       "certifications": [],
-      "bio": "Mike instructors high-output formats with a focus on intensity, structure, and measurable progression.",
-      "isActive": true,
+      "bio": "Thoughtful, clear instruction with an emphasis on alignment and control.",
       "teachesClassTypes": [
-        "hiit",
-        "boxing"
+        "foundations",
+        "flow",
+        "strength",
+        "jumpboard",
+        "tower",
+        "mat",
+        "prenatal"
       ],
+      "isActive": true,
       "photo": ""
     },
     {
-      "handle": "emily-chen",
-      "firstName": "Emily",
+      "handle": "noor-ellis",
+      "firstName": "Noor",
+      "lastName": "Ellis",
+      "email": "noor.ellis@example.invalid",
+      "level": "senior",
+      "apparatus": [
+        "reformer",
+        "tower",
+        "chair",
+        "cadillac",
+        "mat"
+      ],
+      "specialties": [
+        "Pilates"
+      ],
+      "certifications": [],
+      "bio": "Thoughtful, clear instruction with an emphasis on alignment and control.",
+      "teachesClassTypes": [
+        "foundations",
+        "flow",
+        "strength",
+        "jumpboard",
+        "tower",
+        "mat",
+        "prenatal"
+      ],
+      "isActive": true,
+      "photo": ""
+    },
+    {
+      "handle": "ines-marlow",
+      "firstName": "Ines",
+      "lastName": "Marlow",
+      "email": "ines.marlow@example.invalid",
+      "level": "standard",
+      "apparatus": [
+        "reformer",
+        "tower",
+        "chair",
+        "cadillac",
+        "mat"
+      ],
+      "specialties": [
+        "Pilates"
+      ],
+      "certifications": [],
+      "bio": "Thoughtful, clear instruction with an emphasis on alignment and control.",
+      "teachesClassTypes": [
+        "foundations",
+        "flow",
+        "strength",
+        "jumpboard",
+        "tower",
+        "mat",
+        "prenatal"
+      ],
+      "isActive": true,
+      "photo": ""
+    },
+    {
+      "handle": "maya-chen",
+      "firstName": "Maya",
       "lastName": "Chen",
-      "email": "emily.chen@example.invalid",
+      "email": "maya.chen@example.invalid",
+      "level": "standard",
+      "apparatus": [
+        "reformer",
+        "tower",
+        "chair",
+        "cadillac",
+        "mat"
+      ],
       "specialties": [
-        "Spin",
-        "Zumba"
+        "Pilates"
       ],
       "certifications": [],
-      "bio": "Emily brings high-energy teaching, clear pacing, and an inclusive rhythm to every session.",
-      "isActive": true,
+      "bio": "Thoughtful, clear instruction with an emphasis on alignment and control.",
       "teachesClassTypes": [
-        "spin",
-        "zumba"
+        "foundations",
+        "flow",
+        "strength",
+        "jumpboard",
+        "tower",
+        "mat",
+        "prenatal"
       ],
+      "isActive": true,
+      "photo": ""
+    },
+    {
+      "handle": "leila-brooks",
+      "firstName": "Leila",
+      "lastName": "Brooks",
+      "email": "leila.brooks@example.invalid",
+      "level": "standard",
+      "apparatus": [
+        "reformer",
+        "tower",
+        "chair",
+        "cadillac",
+        "mat"
+      ],
+      "specialties": [
+        "Pilates"
+      ],
+      "certifications": [],
+      "bio": "Thoughtful, clear instruction with an emphasis on alignment and control.",
+      "teachesClassTypes": [
+        "foundations",
+        "flow",
+        "strength",
+        "jumpboard",
+        "tower",
+        "mat",
+        "prenatal"
+      ],
+      "isActive": true,
       "photo": ""
     }
   ],
   "schedules": [
     {
-      "name": "Morning Yoga",
-      "classTypeHandle": "yoga",
-      "instructorHandle": "sarah-johnson",
+      "name": "Reformer Foundations",
+      "classTypeHandle": "foundations",
+      "instructorHandle": "amara-reed",
+      "roomHandle": "east-reformer",
       "dayOfWeek": "monday",
-      "startTime": "07:00",
-      "endTime": "08:00",
-      "maxCapacity": 15,
+      "startTime": "06:00",
+      "endTime": "06:50",
+      "maxCapacity": 12,
       "isActive": true,
-      "description": "Start the week with guided breath, strength balance, and mobility work."
+      "description": ""
     },
     {
-      "name": "Morning Yoga",
-      "classTypeHandle": "yoga",
-      "instructorHandle": "sarah-johnson",
-      "dayOfWeek": "wednesday",
-      "startTime": "07:00",
-      "endTime": "08:00",
-      "maxCapacity": 15,
-      "isActive": true,
-      "description": "A midweek reset built around control, posture, and recovery."
-    },
-    {
-      "name": "Morning Yoga",
-      "classTypeHandle": "yoga",
-      "instructorHandle": "sarah-johnson",
-      "dayOfWeek": "friday",
-      "startTime": "07:00",
-      "endTime": "08:00",
-      "maxCapacity": 15,
-      "isActive": true,
-      "description": "Mobility and calm intensity to finish the week well."
-    },
-    {
-      "name": "Spin Class",
-      "classTypeHandle": "spin",
-      "instructorHandle": "emily-chen",
-      "dayOfWeek": "tuesday",
-      "startTime": "06:30",
-      "endTime": "07:15",
-      "maxCapacity": 20,
-      "isActive": true,
-      "description": "A sharp interval ride for members who want a fast morning engine session."
-    },
-    {
-      "name": "Spin Class",
-      "classTypeHandle": "spin",
-      "instructorHandle": "emily-chen",
-      "dayOfWeek": "thursday",
-      "startTime": "06:30",
-      "endTime": "07:15",
-      "maxCapacity": 20,
-      "isActive": true,
-      "description": "Instructor-led endurance and tempo work before the day begins."
-    },
-    {
-      "name": "Spin Class",
-      "classTypeHandle": "spin",
-      "instructorHandle": "emily-chen",
-      "dayOfWeek": "saturday",
-      "startTime": "09:00",
-      "endTime": "09:45",
-      "maxCapacity": 20,
-      "isActive": true,
-      "description": "Weekend energy with high tempo and stronger studio atmosphere."
-    },
-    {
-      "name": "HIIT Practice",
-      "classTypeHandle": "hiit",
-      "instructorHandle": "mike-rodriguez",
+      "name": "Reformer Flow",
+      "classTypeHandle": "flow",
+      "instructorHandle": "celia-hart",
+      "roomHandle": "harbour-reformer",
       "dayOfWeek": "monday",
-      "startTime": "18:00",
-      "endTime": "18:30",
-      "maxCapacity": 12,
-      "isActive": true,
-      "description": "Fast conditioning work with clear rounds and no wasted motion."
-    },
-    {
-      "name": "HIIT Practice",
-      "classTypeHandle": "hiit",
-      "instructorHandle": "mike-rodriguez",
-      "dayOfWeek": "wednesday",
-      "startTime": "18:00",
-      "endTime": "18:30",
-      "maxCapacity": 12,
-      "isActive": true,
-      "description": "Midweek power and output for members chasing measurable progress."
-    },
-    {
-      "name": "HIIT Practice",
-      "classTypeHandle": "hiit",
-      "instructorHandle": "mike-rodriguez",
-      "dayOfWeek": "friday",
-      "startTime": "18:00",
-      "endTime": "18:30",
-      "maxCapacity": 12,
-      "isActive": true,
-      "description": "Finish strong with a dense, coached conditioning block."
-    },
-    {
-      "name": "Pilates",
-      "classTypeHandle": "pilates",
-      "instructorHandle": "sarah-johnson",
-      "dayOfWeek": "tuesday",
-      "startTime": "09:00",
-      "endTime": "10:00",
+      "startTime": "08:00",
+      "endTime": "08:50",
       "maxCapacity": 10,
       "isActive": true,
-      "description": "Core-focused movement for posture, control, and lower-impact strength."
+      "description": ""
     },
     {
-      "name": "Pilates",
-      "classTypeHandle": "pilates",
-      "instructorHandle": "sarah-johnson",
+      "name": "Reformer Strength",
+      "classTypeHandle": "strength",
+      "instructorHandle": "noor-ellis",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "monday",
+      "startTime": "10:00",
+      "endTime": "10:50",
+      "maxCapacity": 12,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Jumpboard",
+      "classTypeHandle": "jumpboard",
+      "instructorHandle": "ines-marlow",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "monday",
+      "startTime": "12:00",
+      "endTime": "12:45",
+      "maxCapacity": 10,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Tower",
+      "classTypeHandle": "tower",
+      "instructorHandle": "maya-chen",
+      "roomHandle": "east-tower",
+      "dayOfWeek": "monday",
+      "startTime": "15:00",
+      "endTime": "15:55",
+      "maxCapacity": 6,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Mat",
+      "classTypeHandle": "mat",
+      "instructorHandle": "leila-brooks",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "monday",
+      "startTime": "17:00",
+      "endTime": "17:45",
+      "maxCapacity": 14,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Pre and Postnatal Reformer",
+      "classTypeHandle": "prenatal",
+      "instructorHandle": "amara-reed",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "monday",
+      "startTime": "19:30",
+      "endTime": "20:20",
+      "maxCapacity": 12,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Reformer Foundations",
+      "classTypeHandle": "foundations",
+      "instructorHandle": "celia-hart",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "tuesday",
+      "startTime": "06:00",
+      "endTime": "06:50",
+      "maxCapacity": 10,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Reformer Flow",
+      "classTypeHandle": "flow",
+      "instructorHandle": "noor-ellis",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "tuesday",
+      "startTime": "08:00",
+      "endTime": "08:50",
+      "maxCapacity": 12,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Reformer Strength",
+      "classTypeHandle": "strength",
+      "instructorHandle": "ines-marlow",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "tuesday",
+      "startTime": "10:00",
+      "endTime": "10:50",
+      "maxCapacity": 10,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Jumpboard",
+      "classTypeHandle": "jumpboard",
+      "instructorHandle": "maya-chen",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "tuesday",
+      "startTime": "12:00",
+      "endTime": "12:45",
+      "maxCapacity": 12,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Tower",
+      "classTypeHandle": "tower",
+      "instructorHandle": "leila-brooks",
+      "roomHandle": "east-tower",
+      "dayOfWeek": "tuesday",
+      "startTime": "15:00",
+      "endTime": "15:55",
+      "maxCapacity": 6,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Mat",
+      "classTypeHandle": "mat",
+      "instructorHandle": "amara-reed",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "tuesday",
+      "startTime": "17:00",
+      "endTime": "17:45",
+      "maxCapacity": 14,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Pre and Postnatal Reformer",
+      "classTypeHandle": "prenatal",
+      "instructorHandle": "celia-hart",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "tuesday",
+      "startTime": "19:30",
+      "endTime": "20:20",
+      "maxCapacity": 10,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Reformer Foundations",
+      "classTypeHandle": "foundations",
+      "instructorHandle": "noor-ellis",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "wednesday",
+      "startTime": "06:00",
+      "endTime": "06:50",
+      "maxCapacity": 12,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Reformer Flow",
+      "classTypeHandle": "flow",
+      "instructorHandle": "ines-marlow",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "wednesday",
+      "startTime": "08:00",
+      "endTime": "08:50",
+      "maxCapacity": 10,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Reformer Strength",
+      "classTypeHandle": "strength",
+      "instructorHandle": "maya-chen",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "wednesday",
+      "startTime": "10:00",
+      "endTime": "10:50",
+      "maxCapacity": 12,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Jumpboard",
+      "classTypeHandle": "jumpboard",
+      "instructorHandle": "leila-brooks",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "wednesday",
+      "startTime": "12:00",
+      "endTime": "12:45",
+      "maxCapacity": 10,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Tower",
+      "classTypeHandle": "tower",
+      "instructorHandle": "amara-reed",
+      "roomHandle": "east-tower",
+      "dayOfWeek": "wednesday",
+      "startTime": "15:00",
+      "endTime": "15:55",
+      "maxCapacity": 6,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Mat",
+      "classTypeHandle": "mat",
+      "instructorHandle": "celia-hart",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "wednesday",
+      "startTime": "17:00",
+      "endTime": "17:45",
+      "maxCapacity": 14,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Pre and Postnatal Reformer",
+      "classTypeHandle": "prenatal",
+      "instructorHandle": "noor-ellis",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "wednesday",
+      "startTime": "19:30",
+      "endTime": "20:20",
+      "maxCapacity": 12,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Reformer Foundations",
+      "classTypeHandle": "foundations",
+      "instructorHandle": "ines-marlow",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "thursday",
+      "startTime": "06:00",
+      "endTime": "06:50",
+      "maxCapacity": 10,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Reformer Flow",
+      "classTypeHandle": "flow",
+      "instructorHandle": "maya-chen",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "thursday",
+      "startTime": "08:00",
+      "endTime": "08:50",
+      "maxCapacity": 12,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Reformer Strength",
+      "classTypeHandle": "strength",
+      "instructorHandle": "leila-brooks",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "thursday",
+      "startTime": "10:00",
+      "endTime": "10:50",
+      "maxCapacity": 10,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Jumpboard",
+      "classTypeHandle": "jumpboard",
+      "instructorHandle": "amara-reed",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "thursday",
+      "startTime": "12:00",
+      "endTime": "12:45",
+      "maxCapacity": 12,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Tower",
+      "classTypeHandle": "tower",
+      "instructorHandle": "celia-hart",
+      "roomHandle": "east-tower",
+      "dayOfWeek": "thursday",
+      "startTime": "15:00",
+      "endTime": "15:55",
+      "maxCapacity": 6,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Mat",
+      "classTypeHandle": "mat",
+      "instructorHandle": "noor-ellis",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "thursday",
+      "startTime": "17:00",
+      "endTime": "17:45",
+      "maxCapacity": 14,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Pre and Postnatal Reformer",
+      "classTypeHandle": "prenatal",
+      "instructorHandle": "ines-marlow",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "thursday",
+      "startTime": "19:30",
+      "endTime": "20:20",
+      "maxCapacity": 10,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Reformer Foundations",
+      "classTypeHandle": "foundations",
+      "instructorHandle": "maya-chen",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "friday",
+      "startTime": "06:00",
+      "endTime": "06:50",
+      "maxCapacity": 12,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Reformer Flow",
+      "classTypeHandle": "flow",
+      "instructorHandle": "leila-brooks",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "friday",
+      "startTime": "08:00",
+      "endTime": "08:50",
+      "maxCapacity": 10,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Reformer Strength",
+      "classTypeHandle": "strength",
+      "instructorHandle": "amara-reed",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "friday",
+      "startTime": "10:00",
+      "endTime": "10:50",
+      "maxCapacity": 12,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Jumpboard",
+      "classTypeHandle": "jumpboard",
+      "instructorHandle": "celia-hart",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "friday",
+      "startTime": "12:00",
+      "endTime": "12:45",
+      "maxCapacity": 10,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Tower",
+      "classTypeHandle": "tower",
+      "instructorHandle": "noor-ellis",
+      "roomHandle": "east-tower",
+      "dayOfWeek": "friday",
+      "startTime": "15:00",
+      "endTime": "15:55",
+      "maxCapacity": 6,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Mat",
+      "classTypeHandle": "mat",
+      "instructorHandle": "ines-marlow",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "friday",
+      "startTime": "17:00",
+      "endTime": "17:45",
+      "maxCapacity": 14,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Pre and Postnatal Reformer",
+      "classTypeHandle": "prenatal",
+      "instructorHandle": "maya-chen",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "friday",
+      "startTime": "19:30",
+      "endTime": "20:20",
+      "maxCapacity": 12,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Reformer Foundations",
+      "classTypeHandle": "foundations",
+      "instructorHandle": "leila-brooks",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "saturday",
+      "startTime": "06:00",
+      "endTime": "06:50",
+      "maxCapacity": 10,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Reformer Flow",
+      "classTypeHandle": "flow",
+      "instructorHandle": "amara-reed",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "saturday",
+      "startTime": "08:00",
+      "endTime": "08:50",
+      "maxCapacity": 12,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Reformer Strength",
+      "classTypeHandle": "strength",
+      "instructorHandle": "celia-hart",
+      "roomHandle": "harbour-reformer",
       "dayOfWeek": "saturday",
       "startTime": "10:00",
-      "endTime": "11:00",
+      "endTime": "10:50",
       "maxCapacity": 10,
       "isActive": true,
-      "description": "Weekend movement quality with guided pace and technique."
+      "description": ""
     },
     {
-      "name": "Zumba",
-      "classTypeHandle": "zumba",
-      "instructorHandle": "emily-chen",
-      "dayOfWeek": "wednesday",
-      "startTime": "19:00",
-      "endTime": "20:00",
-      "maxCapacity": 25,
+      "name": "Jumpboard",
+      "classTypeHandle": "jumpboard",
+      "instructorHandle": "noor-ellis",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "saturday",
+      "startTime": "12:00",
+      "endTime": "12:45",
+      "maxCapacity": 12,
       "isActive": true,
-      "description": "A music-driven format for cardio, coordination, and community energy."
+      "description": ""
     },
     {
-      "name": "Zumba",
-      "classTypeHandle": "zumba",
-      "instructorHandle": "emily-chen",
-      "dayOfWeek": "friday",
-      "startTime": "19:00",
-      "endTime": "20:00",
-      "maxCapacity": 25,
+      "name": "Tower",
+      "classTypeHandle": "tower",
+      "instructorHandle": "ines-marlow",
+      "roomHandle": "east-tower",
+      "dayOfWeek": "saturday",
+      "startTime": "15:00",
+      "endTime": "15:55",
+      "maxCapacity": 6,
       "isActive": true,
-      "description": "High-energy end-of-week movement with strong member momentum."
+      "description": ""
     },
     {
-      "name": "Boxing",
-      "classTypeHandle": "boxing",
-      "instructorHandle": "mike-rodriguez",
-      "dayOfWeek": "tuesday",
-      "startTime": "18:00",
-      "endTime": "18:45",
+      "name": "Mat",
+      "classTypeHandle": "mat",
+      "instructorHandle": "maya-chen",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "saturday",
+      "startTime": "17:00",
+      "endTime": "17:45",
+      "maxCapacity": 14,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Pre and Postnatal Reformer",
+      "classTypeHandle": "prenatal",
+      "instructorHandle": "leila-brooks",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "saturday",
+      "startTime": "19:30",
+      "endTime": "20:20",
       "maxCapacity": 10,
       "isActive": true,
-      "description": "Technique, footwork, and conditioning with strong instructor attention."
+      "description": ""
     },
     {
-      "name": "Boxing",
-      "classTypeHandle": "boxing",
-      "instructorHandle": "mike-rodriguez",
-      "dayOfWeek": "thursday",
-      "startTime": "18:00",
-      "endTime": "18:45",
+      "name": "Reformer Foundations",
+      "classTypeHandle": "foundations",
+      "instructorHandle": "amara-reed",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "sunday",
+      "startTime": "06:00",
+      "endTime": "06:50",
+      "maxCapacity": 12,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Reformer Flow",
+      "classTypeHandle": "flow",
+      "instructorHandle": "celia-hart",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "sunday",
+      "startTime": "08:00",
+      "endTime": "08:50",
       "maxCapacity": 10,
       "isActive": true,
-      "description": "Sharp combinations, aerobic work, and repeatable skill building."
+      "description": ""
+    },
+    {
+      "name": "Reformer Strength",
+      "classTypeHandle": "strength",
+      "instructorHandle": "noor-ellis",
+      "roomHandle": "east-reformer",
+      "dayOfWeek": "sunday",
+      "startTime": "10:00",
+      "endTime": "10:50",
+      "maxCapacity": 12,
+      "isActive": true,
+      "description": ""
+    },
+    {
+      "name": "Jumpboard",
+      "classTypeHandle": "jumpboard",
+      "instructorHandle": "ines-marlow",
+      "roomHandle": "harbour-reformer",
+      "dayOfWeek": "sunday",
+      "startTime": "12:00",
+      "endTime": "12:45",
+      "maxCapacity": 10,
+      "isActive": true,
+      "description": ""
     }
   ],
   "paymentProviders": [

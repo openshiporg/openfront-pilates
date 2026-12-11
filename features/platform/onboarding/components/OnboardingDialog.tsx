@@ -235,7 +235,7 @@ const OnboardingDialog: React.FC<OnboardingDialogProps> = ({ isOpen, onClose }) 
                           return <p key={kind}>{label}: {created} created{kept ? `, ${kept} kept from your existing setup` : ''}</p>
                         })}
                         {readiness.records.missing.length ? <p className="text-amber-700 dark:text-amber-400">{readiness.records.missing.length} setup record{readiness.records.missing.length === 1 ? ' is' : 's are'} no longer present.</p> : null}
-                        <p>Sample instructors have reserved placeholder emails and can&apos;t sign in. Replace sample business details before publishing. No payments, subscriptions or charges were created.</p>
+                        <p>Studio instructors have reserved placeholder emails and can&apos;t sign in. Replace studio business details before publishing. No payments, subscriptions or charges were created.</p>
                         <StripeEnvHint />
                       </div>
                     ) : null}
@@ -263,7 +263,7 @@ const OnboardingDialog: React.FC<OnboardingDialogProps> = ({ isOpen, onClose }) 
                           <SelectItem value="full">
                             <div className="flex flex-col items-start text-left">
                               <span className="font-medium">Complete Setup</span>
-                              <span className="text-xs text-muted-foreground">Sample plans, classes, instructors, and schedules; no member or financial records</span>
+                              <span className="text-xs text-muted-foreground">Studio plans, classes, instructors, and schedules; no member or financial records</span>
                             </div>
                           </SelectItem>
                           <SelectItem value="custom">
@@ -294,7 +294,7 @@ const OnboardingDialog: React.FC<OnboardingDialogProps> = ({ isOpen, onClose }) 
                             value: 'full' as const,
                             icon: Building2,
                             label: 'Complete Starter Setup',
-                            desc: 'Sample plans, classes, instructors, and schedules; no member or financial records',
+                            desc: 'Studio plans, classes, instructors, and schedules; no member or financial records',
                           },
                           {
                             value: 'custom' as const,

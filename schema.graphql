@@ -7679,6 +7679,7 @@ type Mutation {
   getStripeBillingPortal(userId: ID!, returnUrl: String!): BillingPortalResult!
   bookAppointment(data: JSON!): JSON!
   settleAppointmentShare(data: JSON!): JSON!
+  sellAtDesk(data: JSON!): JSON!
   startAppointmentCheckout(attendeeId: ID!): JSON!
   completeAppointmentCheckout(providerSessionId: String!): JSON!
   rescheduleAppointment(data: JSON!): JSON!

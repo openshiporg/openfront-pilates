@@ -9,7 +9,7 @@ test("onboarding writes the starter logoIcon and logoColor to a new club's Store
   const values = starterSettingsValues(seedSettings);
   assert.equal(values.logoIcon, DEFAULT_STUDIO_LOGO_ICON);
   assert.equal(values.logoColor, DEFAULT_LIBRARY_LOGO_COLOR);
-  assert.equal(values.name, "Kinetic Performance Club");
+  assert.equal(values.name, "Marlowe Pilates");
   assert.match(values.logoIcon, /^<svg/);
 });
 

@@ -24,7 +24,7 @@ export const STUDIO_TEMPLATES: Record<SetupTemplate, StudioTemplate> = {
   full: {
     name: 'Complete Starter Setup',
     description:
-      'Creates sample plans, class types, instructors, recurring schedules, and a Stripe integration-status record that is enabled only when server credentials are configured. It never creates member credentials, charges, subscriptions, or revenue.',
+      'Creates studio plans, class types, instructors, recurring schedules, and a Stripe integration-status record that is enabled only when server credentials are configured. It never creates member credentials, charges, subscriptions, or revenue.',
     icon: <Building2 className="h-5 w-5" />,
     membershipTiers: ['basic-monthly', 'premium-monthly'],
     classTypes: ['yoga', 'spin', 'hiit', 'pilates', 'zumba', 'boxing'],
@@ -76,7 +76,7 @@ export const STUDIO_TEMPLATES: Record<SetupTemplate, StudioTemplate> = {
   minimal: {
     name: 'Basic Starter Setup',
     description:
-      'Creates one sample plan, class type, instructor, recurring schedule set, and a Stripe integration-status record that is enabled only when server credentials are configured. It never creates member credentials or financial evidence.',
+      'Creates one studio plan, class type, instructor, recurring schedule set, and a Stripe integration-status record that is enabled only when server credentials are configured. It never creates member credentials or financial evidence.',
     icon: <Package className="h-5 w-5" />,
     membershipTiers: ['basic-monthly'],
     classTypes: ['yoga'],
@@ -127,9 +127,9 @@ const section = (
 export const SECTION_DEFINITIONS: SectionDefinition[] = [
   section(1, 'studioSettings', 'Starter Studio Profile'),
   section(2, 'location', 'Starter Location'),
-  section(3, 'membershipTiers', 'Sample Membership Plans'),
-  section(4, 'classTypes', 'Sample Class Types'),
-  section(5, 'instructors', 'Sample Instructors'),
-  section(6, 'schedules', 'Sample Recurring Schedules'),
+  section(3, 'membershipTiers', 'Studio Membership Plans'),
+  section(4, 'classTypes', 'Studio Class Types'),
+  section(5, 'instructors', 'Studio Instructors'),
+  section(6, 'schedules', 'Studio Recurring Schedules'),
   section(7, 'paymentProviders', 'Stripe Integration Status'),
 ];

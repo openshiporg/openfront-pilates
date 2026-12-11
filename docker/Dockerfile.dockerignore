@@ -1,0 +1,13 @@
+# BuildKit reads <Dockerfile>.dockerignore next to docker/Dockerfile, so no root .dockerignore is needed.
+.git
+**/node_modules
+.next
+.keystone/admin
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+coverage
+tsconfig.tsbuildinfo
+docker/.start-command

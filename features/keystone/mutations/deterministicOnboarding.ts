@@ -52,10 +52,10 @@ export function resolveOnboardingSeed(template: string, customData?: unknown): S
 
   const canonical = parseStudioOnboardingSeed(seed);
   if (template === 'full') return canonical;
-  const classTypes = canonical.classTypes.filter((item) => item.handle === 'yoga');
+  const classTypes = canonical.classTypes.filter((item) => item.handle === 'foundations');
   const classTypeHandles = new Set(classTypes.map((item) => item.handle));
   const instructors = canonical.instructors
-    .filter((item) => item.handle === 'sarah-johnson')
+    .filter((item) => item.handle === 'amara-reed')
     .map((item) => ({
       ...item,
       teachesClassTypes: item.teachesClassTypes.filter((classTypeHandle) => classTypeHandles.has(classTypeHandle)),
@@ -63,7 +63,7 @@ export function resolveOnboardingSeed(template: string, customData?: unknown): S
   const instructorHandles = new Set(instructors.map((item) => item.handle));
   return {
     ...canonical,
-    membershipTiers: canonical.membershipTiers.filter((item) => item.handle === 'basic-monthly'),
+    membershipTiers: canonical.membershipTiers.filter((item) => item.handle === 'four'),
     classTypes,
     instructors,
     schedules: canonical.schedules.filter(
@@ -277,13 +277,6 @@ export async function runDeterministicOnboarding(
     }
     manifest.records.classTypes = classTypes;
 
-    if (
-      process.env.STUDIO_DATABASE_TESTS === "true" &&
-      process.env.STUDIO_ONBOARDING_INJECT_FAILURE === "true"
-    ) {
-      throw new Error("Injected onboarding recovery failure");
-    }
-
     // The predefined bounded coach role: an existing role with exactly these capabilities is
     // reused; otherwise one is created with exactly them. This bounded provisioning never
     // grants anything else, so the general anti-escalation rule on Role/User edits still holds.
@@ -323,17 +316,47 @@ export async function runDeterministicOnboarding(
           organization: { connect: { id: organizationId } }, user: { connect: { id: instructorUserId } },
           bio: documentValue(instructor.bio), specialties: instructor.specialties ?? [],
           certifications: instructor.certifications ?? [], photo: instructor.photo ?? "", isActive: instructor.isActive ?? true,
+          level: instructor.level || "standard", apparatus: instructor.apparatus || ["reformer"],
         }, query: "id" })).id));
     }
     manifest.records.instructors = instructors;
 
-    // Schedules belong to the starter location; sessions come from the same controlled service
+    const roomRows: Record<string, { id: string; locationId: string }> = {};
+    if (template !== "custom") {
+      const harbour = await tx.location.findFirst({ where: { organizationId, name: "Marlowe Harbour" } }) || await tx.location.create({ data: { organizationId, name: "Marlowe Harbour", isActive: true } });
+      for (const [handle, name, siteId, apparatus, count] of [
+        ["east-reformer", "Reformer Room", locationId, "reformer", 12],
+        ["east-tower", "Tower Room", locationId, "tower", 6],
+        ["harbour-reformer", "Reformer Room", harbour.id, "reformer", 10],
+        ["harbour-private", "Private Suite", harbour.id, "reformer", 3],
+      ] as const) {
+        const room = await tx.room.findFirst({ where: { organizationId, locationId: siteId, name } }) || await tx.room.create({ data: { organizationId, locationId: siteId, name, capacity: count, layout: { width: 6, height: 2, instructor: { x: 2, y: 2 }, door: { x: 0, y: 2 } } } });
+        roomRows[handle] = { id: room.id, locationId: siteId };
+        for (let n = 1; n <= count; n++) {
+          const kind = handle === "harbour-private" ? ["reformer", "cadillac", "chair"][n - 1] : apparatus;
+          if (!await tx.spot.findFirst({ where: { roomId: room.id, number: n } })) await tx.spot.create({ data: { organizationId, roomId: room.id, number: n, label: `${kind} ${n}`, apparatus: kind, x: (n - 1) % 6, y: Math.floor((n - 1) / 6) } });
+        }
+      }
+      for (const [name, quantity, price, validDays, introOnly, kind] of [
+        ["Intro: 3 Classes", 3, 5900, 14, true, "group"], ["5 Classes", 5, 18500, 60, false, "group"],
+        ["10 Classes", 10, 36000, 90, false, "group"], ["20 Classes", 20, 68000, 180, false, "group"],
+        ["5 Privates", 5, 52500, 90, false, "private"],
+      ] as const) if (!await tx.classPack.findFirst({ where: { organizationId, name } })) await tx.classPack.create({ data: { organizationId, name, quantity, price, validDays, introOnly, firstTimersOnly: introOnly, kind } });
+      for (const [name, capacity, prices, creditKind] of [["Private", 1, { standard: 11000, senior: 13000, master: 16000 }, "private"], ["Duet", 2, { standard: 14000, senior: 14000, master: 14000 }, "duet"], ["Trio", 3, { standard: 21000, senior: 21000, master: 21000 }, "duet"]] as const) if (!await tx.sessionType.findFirst({ where: { organizationId, name } })) await tx.sessionType.create({ data: { organizationId, name, capacity, prices, creditKind, splitPayment: capacity > 1 } });
+      for (const instructorId of Object.values(instructors)) {
+        if (!await tx.payRate.findFirst({ where: { organizationId, instructorId } })) await tx.payRate.create({ data: { organizationId, instructorId, effectiveFrom: new Date(), classBase: 4000, perHeadBonus: 500, bonusAbove: 5, floor: 4000, privateAmount: 5500, duetAmount: 7000, trioAmount: 9000, hourlyAmount: 2200 } });
+        for (const siteId of [locationId, harbour.id]) for (let day = 0; day < 7; day++) if (!await tx.instructorAvailability.findFirst({ where: { organizationId, instructorId, locationId: siteId, dayOfWeek: day } })) await tx.instructorAvailability.create({ data: { organizationId, instructorId, locationId: siteId, type: "recurring", dayOfWeek: day, startTime: "06:00", endTime: "21:00", isAvailable: true } });
+      }
+      for (const [name, sku, price] of [["Grip Socks", "GRIP-SOCKS", 1600], ["Water", "WATER", 300]] as const) if (!await tx.retailItem.findFirst({ where: { organizationId, sku } })) await tx.retailItem.create({ data: { organizationId, locationId, name, sku, unitAmount: price, stockOnHand: 0 } });
+    }
+
+    // Schedules belong to their machine room; sessions come from the same controlled service
     // operators use (site, end time, stable key, coach/room/closure/qualification checks).
     const schedules: Array<{ id: string; name: string; dayOfWeek: string; startTime: string; isActive: boolean }> = [];
     for (const schedule of onboardingSeed.schedules) {
       const instructorId = requiredSeedId(instructors[schedule.instructorHandle], `instructor ${schedule.instructorHandle}`);
       const classTypeId = requiredSeedId(classTypes[schedule.classTypeHandle], `class type ${schedule.classTypeHandle}`);
-      const { instructorHandle: _instructorHandle, classTypeHandle: _classTypeHandle, ...scheduleInput } = schedule;
+      const { instructorHandle: _instructorHandle, classTypeHandle: _classTypeHandle, roomHandle: _roomHandle, ...scheduleInput } = schedule;
       const existing = await tx.classSchedule.findFirst({ where: { organizationId, name: schedule.name, dayOfWeek: schedule.dayOfWeek, startTime: schedule.startTime, instructorId }, select: { id: true, isActive: true } });
       const id = existing
         ? adopted("classSchedule", existing.id)
@@ -342,7 +365,8 @@ export async function runDeterministicOnboarding(
           organization: { connect: { id: organizationId } },
           instructor: { connect: { id: instructorId } },
           classType: { connect: { id: classTypeId } },
-          location: { connect: { id: locationId } },
+          location: { connect: { id: roomRows[schedule.roomHandle || "east-reformer"]?.locationId || locationId } },
+          ...(roomRows[schedule.roomHandle || "east-reformer"] ? { resource: { connect: { id: roomRows[schedule.roomHandle || "east-reformer"].id } } } : {}),
         }, query: "id" })).id));
       schedules.push({ id, name: schedule.name, dayOfWeek: schedule.dayOfWeek, startTime: schedule.startTime, isActive: existing ? existing.isActive : schedule.isActive !== false });
     }
@@ -386,5 +410,7 @@ export async function runDeterministicOnboarding(
     await tx.user.updateMany({ where: { id: userId, organizationId }, data: { onboardingStatus: "completed" } });
     const readiness = await onboardingReadiness(txContext, tx, organizationId, manifest);
     return { success: true, organizationId, runId: saved.id, instanceCount, readiness, skippedSessions: manifest.skippedSessions };
-  }, { maxWait: 30_000, timeout: 120_000 });
+  // Setup is one transaction of several hundred small writes. Two minutes covers a database next to
+  // the app; a deployment with a distant database raises it with DATABASE_TRANSACTION_TIMEOUT_MS.
+  }, { maxWait: 30_000, timeout: Math.max(120_000, Number(process.env.DATABASE_TRANSACTION_TIMEOUT_MS) || 0) });
 }

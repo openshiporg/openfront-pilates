@@ -29,7 +29,7 @@ export async function getTrainingWorkspace(
   const memberSearch = search ? { OR: [{ name: { contains: search, mode: "insensitive" } }, { email: { contains: search, mode: "insensitive" } }] } : {};
   const [packages, appointments, instructorRows, locationRows, resourceRows, availabilityRows, memberRows, timeZone] = await Promise.all([
     tx.trainingPackage.findMany({ where: memberScope, orderBy: [{ purchasedAt: "desc" }, { id: "asc" }], take: 51, skip, select: { id: true, memberId: true, locationId: true, serviceName: true, durationMinutes: true, totalCredits: true, creditsRemaining: true, amount: true, currencyCode: true, expiresAt: true, status: true, terms: true, refundAmount: true } }),
-    tx.appointment.findMany({ where: { ...where, ...(actor.canManageAppointments ? {} : { OR: [{ memberId: member?.id || "__no_member__" }, ...(actor.isInstructor ? [{ instructor: { userId: actor.userId, isActive: true } }] : [])] }) }, orderBy: [{ startTime: "desc" }, { id: "asc" }], take: 51, skip, include: { instructor: { select: { userId: true } } } }),
+    tx.appointment.findMany({ where: { ...where, ...(actor.canManageAppointments ? {} : { OR: [{ memberId: member?.id || "__no_member__" }, { attendees: { some: { memberId: member?.id || "__no_member__" } } }, ...(actor.isInstructor ? [{ instructor: { userId: actor.userId, isActive: true } }] : [])] }) }, orderBy: [{ startTime: "desc" }, { id: "asc" }], take: 51, skip, include: { instructor: { select: { userId: true } }, attendees: { where: { memberId: member?.id || "__no_member__" }, take: 1, select: { id: true, amount: true, status: true } } } }),
     tx.instructor.findMany({ where: { ...where, isActive: true }, take: 501, orderBy: { id: "asc" }, select: { id: true, userId: true, user: { select: { name: true } } } }),
     tx.location.findMany({ where: { ...where, isActive: true }, take: 501, orderBy: [{ name: "asc" }, { id: "asc" }], select: { id: true, name: true } }),
     tx.room.findMany({ where: { ...where, isActive: true }, take: 501, orderBy: [{ name: "asc" }, { id: "asc" }], select: { id: true, name: true, locationId: true } }),
@@ -67,6 +67,8 @@ export async function getTrainingWorkspace(
     packages: packages.slice(0, 50).map((row: any) => ({ ...row, memberName: personName.get(row.memberId) ?? null })),
     appointments: appointments.slice(0, 50).map((row: any) => ({
       ...appointmentProjection(row),
+      // The signed-in client's own share of a paid session, so they can pay it from their account.
+      myShare: row.attendees?.[0] ? { attendeeId: row.attendees[0].id, amount: row.attendees[0].amount, status: row.attendees[0].status } : null,
       memberName: personName.get(row.memberId) ?? null,
       allowedTransitions: allowedAppointmentTransitions(row.status, { canManage: actor.canManageAppointments, isOwnCoach: Boolean(actor.isInstructor && ownCoach.get(row.instructorId)), isOwnMember: row.memberId === member?.id }),
     })),
@@ -133,6 +135,7 @@ export const trainingWorkspaceTypeDefs = `
   extend type Mutation {
     bookAppointment(data: JSON!): JSON!
     settleAppointmentShare(data: JSON!): JSON!
+    sellAtDesk(data: JSON!): JSON!
     startAppointmentCheckout(attendeeId: ID!): JSON!
     completeAppointmentCheckout(providerSessionId: String!): JSON!
     rescheduleAppointment(data: JSON!): JSON!

@@ -89,6 +89,7 @@ import { payrollTypeDefs, payrollWorkspace, exportPayrollRun, savePayRate, addPa
 import { feeTypeDefs, quoteCancellation, payFee, waiveFee, refundFee, closeClass, reopenClass } from './fees';
 import { packTypeDefs, startPackCheckout, completePackCheckout, myCredits, adjustCredits } from './packs';
 import { startAppointmentCheckout, completeAppointmentCheckout } from './appointmentCheckout';
+import { sellAtDesk } from './deskSales';
 import { roomTypeDefs, classAvailability, roomsWorkspace, joinWaitlist, leaveWaitlist, changeBookingSpot, saveRoomLayout, setSpotOutOfService, promoteWaitlistBooking } from './rooms';
 import { confirmGiftCardOrder, giftCardOptions, giftCardTypeDefs, giftCardsWorkspace, lookupGiftCard, redeemGiftCard, refundGiftCard, startGiftCardCheckout } from './giftCards';
 import { beginStaffIntent, getMyPendingStaffIntents, getStaffIntent, settleStaffIntent, staffIntentTypeDefs } from './staffIntents';
@@ -625,7 +626,7 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
         bookClass,
         joinWaitlist,
         startPackCheckout,
-        completePackCheckout, startAppointmentCheckout, completeAppointmentCheckout,
+        completePackCheckout, startAppointmentCheckout, completeAppointmentCheckout, sellAtDesk,
         adjustCredits,
         payFee,
         waiveFee,
