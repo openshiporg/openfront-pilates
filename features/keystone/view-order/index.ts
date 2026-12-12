@@ -9,13 +9,13 @@
  * This defines the order of field types that correspond to view indices
  */
 export const VIEW_ORDER = [
-  "relationship",
   "text",
+  "select",
+  "json",
+  "timestamp",
+  "relationship",
   "integer",
   "checkbox",
-  "timestamp",
-  "json",
-  "select",
   "password",
   "image",
   "virtual",

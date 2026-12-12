@@ -1,4 +1,5 @@
 import { keystoneContext } from '../../features/keystone/context'
+import { useMcpScopeGuard } from '../../features/keystone/mcp-oauth/guard'
 import { createYoga } from "graphql-yoga";
 import { studioGraphqlAdmissionPlugin } from "../../features/keystone/security/graphql-limits";
 import { graphqlListPathMultiplierPlugin } from "../../features/keystone/security/graphql-query-cost";
@@ -65,7 +66,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   return createYoga({
-    plugins: [studioGraphqlAdmissionPlugin, graphqlListPathMultiplierPlugin, suspendedTenantPlugin, signInRateLimitPlugin],
+    // useMcpScopeGuard: MCP OAuth scopes only narrow (read-only tokens can't mutate, no token can manage credentials).
+    plugins: [studioGraphqlAdmissionPlugin, graphqlListPathMultiplierPlugin, suspendedTenantPlugin, signInRateLimitPlugin, useMcpScopeGuard()],
     maskedErrors: studioMaskedErrors,
     graphiql: false,
     graphqlEndpoint: "/api/graphql",

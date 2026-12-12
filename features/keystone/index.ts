@@ -4,6 +4,7 @@ import { config } from "@keystone-6/core";
 import "dotenv/config";
 import { models } from "./models";
 import { statelessSessions } from "@keystone-6/core/session";
+import { withMcpBearerSessions } from "./mcp-oauth/session";
 import { extendGraphqlSchema } from "./mutations";
 import { mailDeliveryEnabled, sendPasswordResetEmail } from "./lib/mail";
 import { permissions } from "./access";
@@ -21,14 +22,6 @@ if (process.env.PUBLIC_SIGNUPS_ALLOWED === "true") {
   console.error("PUBLIC_SIGNUPS_ALLOWED=true is not supported for Studio; dashboard signup stays refused. Set it to false.");
 }
 
-function requiredSecret(name: string) {
-  const value = process.env[name];
-  if (strictConfig && (!value || value.length < 32)) {
-    throw new Error(`${name} must be configured with at least 32 characters in strict mode.`);
-  }
-  return value;
-}
-
 // Every environment names its own database, as in E-commerce; there is no built-in local default.
 const databaseURL = process.env.DATABASE_URL || "";
 if (!databaseURL) throw new Error("DATABASE_URL is required (a postgresql:// connection URL).");
@@ -36,9 +29,21 @@ if (!/^postgres(ql)?:\/\//.test(databaseURL)) {
   throw new Error("DATABASE_URL must be a PostgreSQL connection URL (postgresql://…).");
 }
 
+// SESSION_SECRET is required everywhere (32+ characters): it signs sessions and MCP OAuth tokens.
+function requiredEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is required`);
+  return value;
+}
+
+const sessionSecret = requiredEnv("SESSION_SECRET");
+if (sessionSecret.length < 32) {
+  throw new Error("SESSION_SECRET must be at least 32 characters long");
+}
+
 const sessionConfig = {
   maxAge: 60 * 60 * 24 * 30,
-  secret: requiredSecret("SESSION_SECRET") || "local-only-session-secret-for-tests",
+  secret: sessionSecret,
 };
 
 /**
@@ -165,7 +170,8 @@ export default withAuth(
     ui: {
       isAccessAllowed: ({ session }) => permissions.canAccessDashboard({ session }),
     },
-    session: statelessSessions(sessionConfig),
+    // MCP OAuth bearer tokens resolve to the approving user; everything else is unchanged.
+    session: withMcpBearerSessions(statelessSessions(sessionConfig)),
     graphql: {
       extendGraphqlSchema,
     },
