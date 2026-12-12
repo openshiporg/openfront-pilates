@@ -4,6 +4,16 @@ Openfront Pilates is a self-hostable platform for reformer and pilates studios. 
 
 One business per deployment, with as many locations as it has. Each location has rooms; each room has numbered spots with an apparatus (reformer, tower, chair, Cadillac, barrel, mat).
 
+## Demo
+
+| | |
+|---|---|
+| **Product** | [Openfront Pilates](https://openship.org/products/openfront-pilates) |
+| **Storefront** | [pilates.openship.org](https://pilates.openship.org) |
+| **Dashboard** | [pilates.openship.org/dashboard](https://pilates.openship.org/dashboard) |
+| **User** | `pilates@openship.org` |
+| **Password** | `XlWUNKnLQIKCuTYH-3dc7drIWi8WM44eTJo` |
+
 ## Getting started
 
 Prerequisites: Node.js 20.9 or later, a PostgreSQL database, npm.
