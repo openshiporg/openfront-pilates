@@ -179,7 +179,7 @@ export async function fulfillPackCheckout(context: Context, organizationId: stri
     if (!pack) throw new Error("Pack is missing");
     let payment = await tx.payment.findFirst({ where: { organizationId, stripePaymentIntentId: paymentIntentId } });
     if (!payment) payment = await tx.payment.create({ data: {
-      organizationId, memberId: member.id, paymentProviderId: providerId, paymentSessionId: local.id, amount: local.amount, currencyCode: local.currencyCode, status: "succeeded",
+      organizationId, memberId: member.id, paymentProviderId: providerId, paymentSessionId: local.id, amount: local.amount, currencyCode: local.currencyCode, status: "succeeded", purpose: "pack", method: "stripe",
       paymentDate: new Date(), stripePaymentIntentId: paymentIntentId, receiptNumber: `PACK-${providerSessionId.slice(-12)}`,
       description: pack.name, metadata: { kind: pack.introOnly ? "intro" : "pack", purpose: "pack", classPackId: pack.id, providerSessionId },
     } });

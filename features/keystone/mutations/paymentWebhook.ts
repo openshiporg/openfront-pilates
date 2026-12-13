@@ -371,7 +371,7 @@ export async function recordInvoicePayment(
       receiptNumber: `STRIPE-${invoice.id}`,
       description: `${membership.billingCycle === "annual" ? "Annual" : "Monthly"} membership payment`,
     };
-    const studioData = { ...common, memberId: member.id, paymentProviderId: providerId, paymentSessionId: session?.id,
+    const studioData = { ...common, memberId: member.id, paymentProviderId: providerId, paymentSessionId: session?.id, purpose: "membership", method: "stripe",
       status, metadata: { hostedInvoiceUrl: invoice.hosted_invoice_url ?? null, billingReason: invoice.billing_reason,
         subtotal: invoice.subtotal, total: invoice.total, tax: invoice.tax, amountPaid: invoice.amount_paid,
         amountRemaining: invoice.amount_remaining, lines: invoice.lines?.data.map(line => ({ id: line.id, amount: line.amount, description: line.description, period: line.period, quantity: line.quantity, priceId: line.price?.id })) || [] } };

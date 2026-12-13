@@ -160,7 +160,7 @@ export async function fulfillDropInCheckout(context: Context, organizationId: st
     const existingPayment = await tx.payment.findFirst({ where: { organizationId, stripePaymentIntentId: paymentIntentId }, select: { id: true } });
     if (!existingPayment) {
       await tx.payment.create({ data: {
-        organizationId, memberId, paymentProviderId: provider.id, paymentSessionId: local.id, amount: local.amount, currencyCode: "USD", status: "succeeded",
+        organizationId, memberId, paymentProviderId: provider.id, paymentSessionId: local.id, amount: local.amount, currencyCode: "USD", status: "succeeded", purpose: "drop_in", method: "stripe",
         paymentDate: new Date(), stripePaymentIntentId: paymentIntentId, receiptNumber: `DROPIN-${providerSessionId.slice(-12)}`,
         description: `Drop-in class: ${local.data?.className || "Class"}`, metadata: { kind: "drop-in", classInstanceId, providerSessionId },
       } });
