@@ -55,7 +55,8 @@ function PackCard({ pack, currencyCode, signedIn, salesOpen }: { pack: ClassPack
 export async function PricingPage({ searchParams }: { searchParams?: Promise<{ error?: string | string[] }> } = {}) {
   const resolved = searchParams ? await searchParams : undefined;
   const error = typeof resolved?.error === "string" ? resolved.error.slice(0, 300) : null;
-  const [packs, config, user] = await Promise.all([getClassPacks().catch(() => []), getStorefrontConfig().catch(() => null), getUser()]);
+  const [catalog, config, user] = await Promise.all([getClassPacks().catch(() => null), getStorefrontConfig().catch(() => null), getUser()]);
+  const packs = catalog ?? [];
   const currencyCode = config?.currencyCode || "USD";
   const salesOpen = config?.salesOpen !== false;
   const intro = packs.filter((pack) => pack.introOnly);
@@ -70,7 +71,9 @@ export async function PricingPage({ searchParams }: { searchParams?: Promise<{ e
         <PageHead title="Prices" aside={<ArrowLink href="/memberships" size="sm">Monthly memberships</ArrowLink>} />
         <div className="sf-stack" data-gap="lg">
           {error ? <Banner tone="bad" action={<Link href={contactPath("membership", "/pricing")} className="sf-link">Contact the studio</Link>}>{error}</Banner> : null}
-          {!packs.length ? (
+          {!catalog ? (
+            <Banner tone="warn" action={<a href="/pricing" className="sf-link">Retry</a>}>We couldn’t load class packs. Check again before buying.</Banner>
+          ) : !packs.length ? (
             <EmptyState headingLevel={2} title="No packs on sale online" action={<ArrowLink href="/memberships">See memberships</ArrowLink>}>The front desk sells class packs in person.</EmptyState>
           ) : null}
           {intro.length ? (
