@@ -5,6 +5,7 @@
 set -uo pipefail
 status=0
 node --import tsx --test tests/*.test.ts || status=1
+node --test tests/catalog-read-state.test.cjs || status=1
 if [ -n "${TEST_DATABASE_URL:-}" ]; then
   DATABASE_URL="$TEST_DATABASE_URL" npx --no-install prisma migrate deploy > /dev/null || { echo "migrate deploy failed"; exit 1; }
 else
