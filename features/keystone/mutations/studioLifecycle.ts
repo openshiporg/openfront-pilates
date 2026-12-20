@@ -467,6 +467,9 @@ export async function recordCapacityControlledMemberCheckIn(
       },
       orderBy: { checkInTime: "desc" },
     });
+    if (existing && input.locationId && existing.locationId !== input.locationId) {
+      throw new Error("This member has an open visit elsewhere or without a location. Review it before checking in here.");
+    }
     if (existing) return { checkIn: existing, reused: true };
 
     if (input.actor.organizationId !== member.organizationId) throw new Error("Check-in actor organization is invalid");
