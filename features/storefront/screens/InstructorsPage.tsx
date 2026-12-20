@@ -13,8 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export async function InstructorsPage({ searchParams }: { searchParams?: Promise<{ after?: string | string[] }> } = {}) {
   const resolved = searchParams ? await searchParams : undefined;
-  const after = typeof resolved?.after === "string" ? resolved.after.slice(0, 100) : undefined;
+  const after = typeof resolved?.after === "string" ? resolved.after.slice(0, 100).replace(/[\uD800-\uDBFF]$/, "") : undefined;
   const page = await getInstructorPage(after);
+  const profileQuery = after ? `?after=${encodeURIComponent(after)}` : "";
   const instructors = [...page.items].sort((left, right) => left.user.name.localeCompare(right.user.name));
 
   return (
@@ -32,7 +33,7 @@ export async function InstructorsPage({ searchParams }: { searchParams?: Promise
                     {instructor.photo ? <Image src={instructor.photo} alt={instructor.user.name} width={600} height={750} sizes="(max-width: 899px) 50vw, 25vw" unoptimized /> : <span className="sf-monogram" aria-hidden="true">{initials(instructor.user.name)}</span>}
                   </div>
                   <div className="sf-stack" data-gap="sm">
-                    <h2 className="sf-h3"><Link href={`/instructors/${instructor.id}`}>{instructor.user.name}</Link></h2>
+                    <h2 className="sf-h3"><Link href={`/instructors/${instructor.id}${profileQuery}`}>{instructor.user.name}</Link></h2>
                     {instructor.specialties?.length ? <p>{instructor.specialties.join(", ")}</p> : null}
                     {bio ? <p className="sf-text-2" style={{ display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{bio}</p> : null}
                   </div>

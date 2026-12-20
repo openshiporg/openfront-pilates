@@ -20,7 +20,10 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
   return { title: instructor.user.name, description: documentText(instructor.bio) || undefined };
 }
 
-export async function InstructorDetailPage(props: { params: Promise<{ id: string }> }) {
+export async function InstructorDetailPage(props: {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<{ after?: string | string[] }>;
+}) {
   const params = await props.params;
   const [instructor, occurrences, config] = await Promise.all([
     getInstructorById(params.id),
@@ -29,6 +32,9 @@ export async function InstructorDetailPage(props: { params: Promise<{ id: string
   ]);
   if (!instructor) notFound();
 
+  const cursor = (await props.searchParams)?.after;
+  const after = typeof cursor === "string" ? cursor.slice(0, 100).replace(/[\uD800-\uDBFF]$/, "") : undefined;
+  const directoryHref = after ? `/instructors?after=${encodeURIComponent(after)}` : "/instructors";
   const bio = documentText(instructor.bio);
   const specialties = Array.isArray(instructor.specialties) ? instructor.specialties : [];
   const certifications = Array.isArray(instructor.certifications) ? instructor.certifications : [];
@@ -38,7 +44,7 @@ export async function InstructorDetailPage(props: { params: Promise<{ id: string
   return (
     <div className="sf-page">
       <div className="sf-wrap">
-        <Crumb href="/instructors">Instructors</Crumb>
+        <Crumb href={directoryHref}>Instructors</Crumb>
         <header className="sf-profile sf-rise">
           <div className="sf-stack">
             <h1 className="sf-h1">{instructor.user.name}</h1>
