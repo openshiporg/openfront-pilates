@@ -16,7 +16,8 @@ import { timesInLabel } from "@/lib/time-zone-label";
 export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const params = await props.params;
   const instructor = await getInstructorById(params.id);
-  if (!instructor) return { title: "Instructor not found" };
+  if (instructor === undefined) return { title: "Instructor profile unavailable" };
+  if (instructor === null) return { title: "Instructor not found" };
   return { title: instructor.user.name, description: documentText(instructor.bio) || undefined };
 }
 
@@ -30,11 +31,22 @@ export async function InstructorDetailPage(props: {
     getUpcomingClassOccurrences({ days: 14, instructorId: params.id, limit: 8 }),
     getStorefrontConfig(),
   ]);
-  if (!instructor) notFound();
+  if (instructor === null) notFound();
 
   const cursor = (await props.searchParams)?.after;
   const after = typeof cursor === "string" ? cursor.slice(0, 100).replace(/[\uD800-\uDBFF]$/, "") : undefined;
   const directoryHref = after ? `/instructors?after=${encodeURIComponent(after)}` : "/instructors";
+  if (instructor === undefined) {
+    return (
+      <div className="sf-page">
+        <div className="sf-wrap">
+          <Crumb href={directoryHref}>Instructors</Crumb>
+          <h1 className="sf-h1">Instructor profile unavailable</h1>
+          <a className="sf-btn" href={`/instructors/${encodeURIComponent(params.id)}${after ? `?after=${encodeURIComponent(after)}` : ""}`}>Try again</a>
+        </div>
+      </div>
+    );
+  }
   const bio = documentText(instructor.bio);
   const specialties = Array.isArray(instructor.specialties) ? instructor.specialties : [];
   const certifications = Array.isArray(instructor.certifications) ? instructor.certifications : [];

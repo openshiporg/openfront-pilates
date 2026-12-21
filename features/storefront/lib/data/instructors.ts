@@ -53,13 +53,18 @@ export async function getInstructorPage(after?: string) {
   return { items: page.items.map(instructorShape), nextAfter: page.nextAfter };
 }
 
-export async function getInstructorById(id: string): Promise<InstructorData | null> {
+/** Only explicit null confirms a missing instructor. Undefined means the profile could not be read. */
+export async function getInstructorById(id: string): Promise<InstructorData | null | undefined> {
   const result = await studioClient.request<{ publicStudioInstructor: PublicInstructor | null }>(gql`
     query StorefrontInstructor($id: ID!) {
       publicStudioInstructor(id: $id) { id name bio specialties certifications imagePath }
     }
-  `, { id });
-  return result.publicStudioInstructor ? instructorShape(result.publicStudioInstructor) : null;
+  `, { id }).catch(() => undefined);
+  const instructor = result?.publicStudioInstructor;
+  if (instructor === null) return null;
+  if (!instructor || instructor.id !== id || typeof instructor.name !== "string") return undefined;
+  if (![instructor.specialties, instructor.certifications].every(list => Array.isArray(list) && list.every(value => typeof value === "string"))) return undefined;
+  return instructorShape(instructor);
 }
 
 export async function getInstructorSchedules(instructorId: string) {
