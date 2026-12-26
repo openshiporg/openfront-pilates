@@ -24,6 +24,7 @@ import {
   type Tone,
 } from "@/features/platform/components/platform-ui";
 import { requireDashboardUser } from "@/features/platform/lib/current-user";
+import { AttendanceForm } from "../components/AttendanceForm";
 import { CancelPastBookingDialog } from "../components/CancelPastBookingDialog";
 import {
   getRosterDetail,
@@ -88,40 +89,40 @@ function AttendanceControls({
 
   return (
     <div className="grid gap-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] sm:items-start sm:[&>*:nth-child(4)]:col-span-3">
-      <form action={markRosterAttendance}>
+      <AttendanceForm action={markRosterAttendance}>
         <AttendanceHiddenFields booking={booking} classScheduleId={classScheduleId} classInstanceId={classInstanceId} outcome="attended" />
         <Button type="submit" variant="outline" size="sm" className="h-[34px] w-full sm:w-auto" aria-label={`Mark ${name} attended`}>
           <Check aria-hidden /> Attended
         </Button>
-      </form>
+      </AttendanceForm>
       <Disclosure summary={<span className="inline-flex items-center gap-1.5"><Hourglass className="size-3.5" aria-hidden /> Mark late…</span>}>
-        <form action={markRosterAttendance} className="grid gap-2">
+        <AttendanceForm action={markRosterAttendance} className="grid gap-2">
           <AttendanceHiddenFields booking={booking} classScheduleId={classScheduleId} classInstanceId={classInstanceId} outcome="late" />
           <FormField label="Minutes late">
             <FieldInput name="minutesLate" type="number" min={1} defaultValue={currentMinutesLate} />
           </FormField>
           <Button type="submit" variant="outline" size="sm">Save late arrival</Button>
-        </form>
+        </AttendanceForm>
       </Disclosure>
       <Disclosure tone="danger" summary={<span className="inline-flex items-center gap-1.5"><UserX className="size-3.5" aria-hidden /> Mark no-show…</span>}>
-        <form action={markRosterAttendance} className="grid gap-2">
+        <AttendanceForm action={markRosterAttendance} className="grid gap-2">
           <AttendanceHiddenFields booking={booking} classScheduleId={classScheduleId} classInstanceId={classInstanceId} outcome="no-show" />
           <FormField label="No-show note">
             <FieldTextarea name="notes" defaultValue={currentNotes} placeholder="Reason, fee note, or operator context" />
           </FormField>
           <Button type="submit" variant="destructive" size="sm">Save no-show</Button>
-        </form>
+        </AttendanceForm>
       </Disclosure>
       {booking.attendance ? (
         <Disclosure summary={<span className="inline-flex items-center gap-1.5"><Undo2 className="size-3.5" aria-hidden /> Undo check-in…</span>}>
-          <form action={undoRosterAttendance} className="grid gap-2">
+          <AttendanceForm action={undoRosterAttendance} className="grid gap-2">
             <input type="hidden" name="bookingId" value={booking.id} />
             <input type="hidden" name="classInstanceId" value={classInstanceId} />
             <p className="text-xs text-muted-foreground">
               Clears the {booking.attendance.attended ? "check-in" : "no-show"} for {name} and puts the booking back to Unmarked. The booking and its class credit are not changed.
             </p>
             <Button type="submit" variant="outline" size="sm" aria-label={`Confirm undo check-in for ${name}`}>Yes, undo check-in</Button>
-          </form>
+          </AttendanceForm>
         </Disclosure>
       ) : canCancelPast ? (
         <CancelPastBookingDialog bookingId={booking.id} classInstanceId={classInstanceId} memberName={name} />
@@ -203,6 +204,8 @@ export async function RosterDetailPage({ id, searchParams = {} }: { id: string; 
   const sessionStarted = new Date(session.date).getTime() <= Date.now();
   // A cancelled session keeps its attendance evidence read-only.
   const attendanceOpen = sessionStarted && !session.isCancelled;
+  // The server refuses attendance marks from anyone with neither permission, so front desk staff get no buttons for them.
+  const canMarkAttendance = Boolean(user.role?.canManageAllRecords || user.role?.isInstructor);
   const locationLabel = session.effectiveLocation ? [session.effectiveLocation.name, session.effectiveLocation.address].filter(Boolean).join(" · ") : "Location unassigned";
   const instructorName = session.instructor?.user?.name ?? session.classSchedule?.instructor?.user?.name;
   const sessionState: { label: string; tone: Tone } = session.isCancelled
@@ -307,6 +310,8 @@ export async function RosterDetailPage({ id, searchParams = {} }: { id: string; 
                     {confirmedTotal}/{capacity} confirmed · {checkedInCount} checked in · {unmarkedCount} unmarked · {noShowCount} no-show{noShowCount === 1 ? "" : "s"} · {waitlistTotal} waiting.{" "}
                     {session.isCancelled
                       ? "This session was cancelled; recorded attendance is read-only."
+                      : sessionStarted && !canMarkAttendance
+                        ? "The class instructor or a manager marks attendance."
                       : sessionStarted
                         ? "Record each confirmed member's outcome. Notes support no-show follow-up and instructor handoff."
                         : "Attendance controls open when the class starts."}
@@ -332,7 +337,7 @@ export async function RosterDetailPage({ id, searchParams = {} }: { id: string; 
                             </p>
                           </div>
                         </div>
-                        {attendanceOpen ? (
+                        {attendanceOpen && canMarkAttendance ? (
                           <div className="sm:pl-11">
                             <AttendanceControls booking={booking} classScheduleId={session.classSchedule?.id} classInstanceId={session.id} canCancelPast={(booking.status ?? "confirmed") === "confirmed" && !booking.attendance} />
                           </div>

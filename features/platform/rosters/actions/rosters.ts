@@ -37,7 +37,8 @@ export async function getRosterDetail(classInstanceId: string, pages: { confirme
   return response.data.rosterDetail;
 }
 
-export async function markRosterAttendance(formData: FormData): Promise<void> {
+/** A refusal is returned, not thrown: production hides thrown messages behind the error page. The roster is re-read either way. */
+export async function markRosterAttendance(formData: FormData): Promise<{ error: string } | void> {
   const bookingId = formData.get("bookingId")?.toString();
   const memberId = formData.get("memberId")?.toString();
   const classScheduleId = formData.get("classScheduleId")?.toString();
@@ -54,18 +55,18 @@ export async function markRosterAttendance(formData: FormData): Promise<void> {
     minutesLate: Number.isFinite(parsedMinutesLate) ? parsedMinutesLate : null,
     notes: notes || null,
   });
-  if (!response.success) throw new Error(response.error);
   revalidateRosterViews(classInstanceId);
+  if (!response.success) return { error: staffActionError(response, "Attendance was not confirmed. Check the roster before trying again.") };
 }
 
 /** Staff correction: put a mistakenly checked-in booking back to Unmarked. */
-export async function undoRosterAttendance(formData: FormData): Promise<void> {
+export async function undoRosterAttendance(formData: FormData): Promise<{ error: string } | void> {
   const bookingId = formData.get("bookingId")?.toString();
   const classInstanceId = formData.get("classInstanceId")?.toString();
   if (!bookingId || !classInstanceId) throw new Error("Missing attendance inputs.");
   const response = await keystoneClient(UNDO_CLASS_ATTENDANCE_DOCUMENT, { bookingId });
-  if (!response.success) throw new Error(response.error);
   revalidateRosterViews(classInstanceId);
+  if (!response.success) return { error: staffActionError(response, "The undo was not confirmed. Check the roster before trying again.") };
 }
 
 export async function cancelPastRosterBooking(formData: FormData): Promise<void> {
