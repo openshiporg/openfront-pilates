@@ -44,6 +44,14 @@ export default async function DeskPage({ searchParams }: { searchParams?: Promis
     : null;
   const saleKey = (itemId: string) => (retry?.item === itemId ? retry.key : randomUUID());
   const tender = (itemId: string) => (retry?.item === itemId ? <Tender method={retry.method} reference={retry.reference} /> : <Tender />);
+  // A search or same-client selection must not turn an unanswered sale into a new one.
+  const retryFields = retry && memberId
+    ? { member: memberId, error, retryKey, retryItem: retry.item, retryMethod: retry.method, retryReference: retry.reference }
+    : null;
+  const memberHref = (id: string) => {
+    const selection = retryFields && id === memberId ? retryFields : { member: id };
+    return `${DESK}?${new URLSearchParams({ q, ...selection })}`;
+  };
   const allowed = Boolean(user.role?.canManageAllRecords || user.role?.canManageCheckIns);
   const loaded = allowed ? await loadDesk(user.organization?.id ?? "", q, memberId) : null;
   const data = loaded?.ok ? loaded.data : null;
@@ -75,6 +83,9 @@ export default async function DeskPage({ searchParams }: { searchParams?: Promis
                   <PanelBody className="space-y-4">
                     <form action={DESK} className="flex gap-2">
                       <FieldInput name="q" defaultValue={q} placeholder="Name or email" aria-label="Search clients" />
+                      {retryFields && Object.entries(retryFields).map(([name, value]) => (
+                        <input key={name} type="hidden" name={name} value={value} />
+                      ))}
                       <Button type="submit" variant="outline">Search</Button>
                     </form>
                     {q && !(data.members ?? []).length ? <EmptyBlock compact title="No active client matches" description="Clients appear here once they have an account." /> : null}
@@ -83,7 +94,7 @@ export default async function DeskPage({ searchParams }: { searchParams?: Promis
                         {data.members.map((member: any) => (
                           <li key={member.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
                             <span className="min-w-0"><span className="block truncate font-medium">{member.name}</span><span className="block truncate text-xs text-muted-foreground">{member.email}</span></span>
-                            <Button asChild size="sm" variant={member.id === memberId ? "default" : "outline"}><Link href={`${DESK}?q=${encodeURIComponent(q)}&member=${member.id}`}>{member.id === memberId ? "Selected" : "Select"}</Link></Button>
+                            <Button asChild size="sm" variant={member.id === memberId ? "default" : "outline"}><Link href={memberHref(member.id)}>{member.id === memberId ? "Selected" : "Select"}</Link></Button>
                           </li>
                         ))}
                       </ul>
