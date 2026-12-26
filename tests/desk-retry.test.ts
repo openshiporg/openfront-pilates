@@ -15,12 +15,13 @@ const modules: Record<string, unknown> = {
   'node:crypto': { randomUUID }, 'react/jsx-runtime': jsx, 'next/link': { default: 'a' },
   '@/features/platform/lib/search-params': { firstParam },
   '@/features/platform/lib/current-user': { requireDashboardUser: async () => ({ role: { canManageCheckIns: true } }) },
-  '@/features/platform/components/platform-ui': { humanize: String, Notice: 'notice' },
+  '@/features/platform/components/platform-ui': { humanize: String, Notice: 'notice', EmptyBlock: 'empty', PanelHeader: 'heading', KeyValueList: 'values' },
   '@/features/platform/lib/currency': { formatMinorUnits: String },
   '../actions/desk': {
     sellAtDeskAction: 'sell',
     loadDesk: async (_org: string, q: string, id: string) => ({
       ok: true, client: members.find(m => m.id === id),
+      credits: id === 'b' ? { balances: {}, grants: [] } : null,
       data: { members: q ? members : [], classPacks: [{ id: 'pack', price: 500, kind: 'group' }], membershipTiers: [{ id: 'tier', monthlyPrice: 50 }] },
     }),
   },
@@ -68,4 +69,31 @@ test('ordinary searches and invalid retry keys do not pin a client', async () =>
     assert.deepEqual(search(page), { q: 'Alex' })
     assert.deepEqual(links(page)[0], { q: 'Alex', member: 'a' })
   }
+})
+
+for (const member of ['a', 'unavailable']) {
+  test(`desk distinguishes unavailable details for ${member} from no selection and retries the same read`, async () => {
+    const params = { ...retry, member, retryItem: 'pack', q: 'A & B' }
+    const page = await render(params)
+    assert.ok(!page.some(n => n.props.title === 'No client selected'))
+    const header = page.find(n => n.type === 'heading' && n.props.title === 'Credits')
+    assert.notEqual(header.props.description, 'Select a client to see their credits.')
+    if (member === 'a') assert.equal(header.props.description, 'Alex')
+    const alert = page.find(n => n.type === 'notice' && n.props.role === 'alert' && n.props.title === 'Credits unavailable')
+    assert.ok(alert)
+    const link = nodes(alert).find(n => n.type === 'a')
+    const url = new URL(link.props.href, 'https://desk.invalid')
+    assert.equal(url.pathname, '/dashboard/platform/desk')
+    assert.deepEqual(Object.fromEntries(url.searchParams), params)
+    assert.ok(!page.some(n => n.type === 'values'))
+  })
+}
+
+test('no selection and a loaded client without active credits remain distinct', async () => {
+  const initial = await render({})
+  assert.ok(initial.some(n => n.props.title === 'No client selected'))
+  const loaded = await render({ member: 'b' })
+  assert.ok(loaded.some(n => n.type === 'values'))
+  assert.ok(loaded.some(n => n.props.children === 'No active credits.'))
+  for (const page of [initial, loaded]) assert.ok(!page.some(n => n.props.title === 'Credits unavailable'))
 })

@@ -189,7 +189,7 @@ export default async function DeskPage({ searchParams }: { searchParams?: Promis
             }
             aside={
               <Panel>
-                <PanelHeader icon={Ticket} title="Credits" description={client ? client.name : "Select a client to see their credits."} />
+                <PanelHeader icon={Ticket} title="Credits" description={client ? client.name : memberId ? undefined : "Select a client to see their credits."} />
                 {client && credits ? (
                   <PanelBody className="space-y-4">
                     <KeyValueList items={["group", "private", "duet"].map((kind) => ({ label: humanize(kind), value: credits.balances?.[kind]?.unlimited ? "Unlimited" : credits.balances?.[kind]?.remaining ?? 0 }))} />
@@ -218,6 +218,14 @@ export default async function DeskPage({ searchParams }: { searchParams?: Promis
                         </form>
                       </Disclosure>
                     ) : null}
+                  </PanelBody>
+                ) : memberId ? (
+                  <PanelBody>
+                    <Notice tone="warning" role="alert" title="Credits unavailable" action={
+                      <a className="font-medium underline underline-offset-4" href={memberHref(memberId)}>Try again</a>
+                    }>
+                      {client ? "This client’s credits could not be loaded." : "The selected client’s details could not be loaded. You can also search for the client again."}
+                    </Notice>
                   </PanelBody>
                 ) : <EmptyBlock compact title="No client selected" />}
               </Panel>
